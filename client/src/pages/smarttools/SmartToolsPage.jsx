@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
@@ -39,8 +40,11 @@ import {
   Type,
   Presentation,
   FileCode,
+  LogIn,
+  UserPlus,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
 import {
   PdfMergeTool,
   PdfSplitTool,
@@ -54,11 +58,21 @@ import {
   GenericToolWorkspace,
 } from '../../components/smarttools';
 
+const GUEST_FREE_TOOL_IDS = [
+  'pdf-word',
+  'pdf-excel',
+  'pdf-images',
+  'pdf-powerpoint',
+  'html-to-pdf',
+];
+
 export const SmartToolsPage = () => {
   const { t } = useLanguage();
+  const { isGuest } = useAuth();
   const [activeCategory, setActiveCategory] = useState('All Tools');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTool, setSelectedTool] = useState(null);
+  const [loginPromptTool, setLoginPromptTool] = useState(null);
 
   // Complete 26 Tools Definition across 5 Categories
   const toolsList = [
@@ -335,9 +349,9 @@ export const SmartToolsPage = () => {
 
   const categories = ['All Tools', 'PDF Tools', 'Convert Tools', 'Image & OCR', 'AI Tools', 'Utilities'];
 
-  // Filter tools based on category and search query
+  // Filter tools based on category and search query, always placing free tools first
   const filteredTools = useMemo(() => {
-    return toolsList.filter((tool) => {
+    const filtered = toolsList.filter((tool) => {
       const matchesCategory =
         activeCategory === 'All Tools' ||
         tool.category.toLowerCase().includes(activeCategory.toLowerCase().replace(' tools', ''));
@@ -347,9 +361,24 @@ export const SmartToolsPage = () => {
         tool.category.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesCategory && matchesSearch;
     });
+
+    return filtered.sort((a, b) => {
+      const idxA = GUEST_FREE_TOOL_IDS.indexOf(a.id);
+      const idxB = GUEST_FREE_TOOL_IDS.indexOf(b.id);
+      const isFreeA = idxA !== -1;
+      const isFreeB = idxB !== -1;
+      if (isFreeA && isFreeB) return idxA - idxB;
+      if (isFreeA) return -1;
+      if (isFreeB) return 1;
+      return 0;
+    });
   }, [activeCategory, searchQuery]);
 
   const handleLaunchTool = (tool) => {
+    if (isGuest && !GUEST_FREE_TOOL_IDS.includes(tool.id)) {
+      setLoginPromptTool(tool);
+      return;
+    }
     setSelectedTool(tool);
   };
 
@@ -472,6 +501,8 @@ export const SmartToolsPage = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
         {filteredTools.map((tool) => {
           const ToolIcon = tool.icon;
+          const isFreeTool = GUEST_FREE_TOOL_IDS.includes(tool.id);
+          const isLockedForGuest = isGuest && !isFreeTool;
           return (
             <motion.div
               key={tool.id}
@@ -482,7 +513,9 @@ export const SmartToolsPage = () => {
               className="h-full"
             >
               <Card
-                className="group h-full flex flex-col justify-between p-5 border border-light-border dark:border-dark-border hover:border-accent hover:shadow-soft dark:hover:shadow-soft-dark transition-all cursor-pointer bg-light-surface dark:bg-dark-surface rounded-2xl"
+                className={`group h-full flex flex-col justify-between p-5 border border-light-border dark:border-dark-border hover:border-accent hover:shadow-soft dark:hover:shadow-soft-dark transition-all cursor-pointer bg-light-surface dark:bg-dark-surface rounded-2xl ${
+                  isLockedForGuest ? 'opacity-85' : ''
+                }`}
                 onClick={() => handleLaunchTool(tool)}
               >
                 <div className="space-y-3.5">
@@ -491,9 +524,21 @@ export const SmartToolsPage = () => {
                     <div className={`p-2.5 rounded-xl border ${tool.color}`}>
                       <ToolIcon className="w-5 h-5" />
                     </div>
-                    <Badge variant="neutral" size="sm" className="text-[10px] uppercase font-mono tracking-wider">
-                      {tool.badge}
-                    </Badge>
+                    {isGuest ? (
+                      isFreeTool ? (
+                        <Badge variant="success" size="sm" className="text-[10px] uppercase font-mono tracking-wider">
+                          Free
+                        </Badge>
+                      ) : (
+                        <Badge variant="warning" size="sm" icon={Lock} className="text-[10px] uppercase font-mono tracking-wider">
+                          Login
+                        </Badge>
+                      )
+                    ) : (
+                      <Badge variant="neutral" size="sm" className="text-[10px] uppercase font-mono tracking-wider">
+                        {tool.badge}
+                      </Badge>
+                    )}
                   </div>
 
                   {/* Title & Category */}
@@ -518,13 +563,13 @@ export const SmartToolsPage = () => {
                     variant="outline"
                     size="sm"
                     className="w-full justify-between"
-                    rightIcon={ArrowRight}
+                    rightIcon={isLockedForGuest ? Lock : ArrowRight}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleLaunchTool(tool);
                     }}
                   >
-                    Open Tool
+                    {isLockedForGuest ? 'Must Login' : 'Open Tool'}
                   </Button>
                 </div>
               </Card>
@@ -565,6 +610,37 @@ export const SmartToolsPage = () => {
       >
         <div className="py-2">
           {renderToolWorkspace()}
+        </div>
+      </Modal>
+
+      {/* LOGIN REQUIRED MODAL FOR GUESTS */}
+      <Modal
+        isOpen={Boolean(loginPromptTool)}
+        onClose={() => setLoginPromptTool(null)}
+        title="Login Required"
+        description={`You must log in to use "${loginPromptTool?.name || 'this tool'}".`}
+      >
+        <div className="py-4 text-center space-y-5">
+          <div className="w-12 h-12 mx-auto rounded-2xl bg-accent/10 border border-accent/25 flex items-center justify-center text-accent-dark dark:text-accent-light">
+            <Lock className="w-6 h-6" />
+          </div>
+          <p className="text-xs sm:text-sm text-light-body dark:text-dark-body leading-relaxed">
+            Guest accounts can freely use <strong>PDF ↔ Word</strong>, <strong>PDF ↔ Excel</strong>,{' '}
+            <strong>PDF ↔ JPG/PNG</strong>, <strong>PDF ↔ PowerPoint</strong>, and <strong>HTML to PDF</strong>.
+            Sign in or create a free account to unlock all SmartTools.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <Link to="/login">
+              <Button variant="primary" size="md" leftIcon={LogIn}>
+                Sign In
+              </Button>
+            </Link>
+            <Link to="/register">
+              <Button variant="outline" size="md" leftIcon={UserPlus}>
+                Create Free Account
+              </Button>
+            </Link>
+          </div>
         </div>
       </Modal>
     </div>

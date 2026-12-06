@@ -14,8 +14,15 @@ import {
 import { FilePreview } from './FilePreview';
 import { uploadFile, formatBytes } from '../../services/documentService';
 import { Button } from '../common/Button';
+import { UpgradePlanModal } from '../common/UpgradePlanModal';
+import { useAuth } from '../../context/AuthContext';
 
-const MAX_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB limit for large documents & multi-page PDFs
+const MB = 1024 * 1024;
+const PLAN_LIMITS = {
+  free: { maxFileMb: 20, storageQuotaMb: 20 },
+  pro: { maxFileMb: 50, storageQuotaMb: 1024 },
+  'pro-plus': { maxFileMb: 200, storageQuotaMb: 10240 },
+};
 
 const ACCEPTED_FILE_TYPES = {
   'application/pdf': ['.pdf'],
@@ -47,11 +54,18 @@ export const DropZone = ({
   autoUpload = true,
   className = '',
 }) => {
+  const { user, userPlan } = useAuth();
+  const effectivePlan = user?.role === 'admin' ? 'pro-plus' : userPlan || 'free';
+  const limits = PLAN_LIMITS[effectivePlan] || PLAN_LIMITS.free;
+  const maxFileBytes = limits.maxFileMb * MB;
+  const storageQuotaBytes = limits.storageQuotaMb * MB;
   const [selectedFile, setSelectedFile] = useState(null);
   const [uploadedDoc, setUploadedDoc] = useState(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
+  const [upgradeRequired, setUpgradeRequired] = useState(false);
+  const [showPlanModal, setShowPlanModal] = useState(false);
   const isUploadingRef = useRef(false);
 
   const handleUpload = useCallback(
@@ -63,6 +77,7 @@ export const DropZone = ({
       setIsUploading(true);
       setUploadProgress(0);
       setErrorMessage(null);
+      setUpgradeRequired(false);
 
       try {
         const response = await uploadFile(fileToUpload, (progress) => {
@@ -85,6 +100,9 @@ export const DropZone = ({
           err?.message ||
           'Upload failed. Please check file format and network connection.';
         setErrorMessage(msg);
+        if (msg.toLowerCase().includes('upgrade') || msg.toLowerCase().includes('20 mb')) {
+          setUpgradeRequired(true);
+        }
 
         if (onUploadError) {
           onUploadError(err);
@@ -98,6 +116,7 @@ export const DropZone = ({
     (acceptedFiles, fileRejections) => {
       if (isUploadingRef.current) return;
       setErrorMessage(null);
+      setUpgradeRequired(false);
 
       // Handle Rejections
       if (fileRejections && fileRejections.length > 0) {
@@ -105,7 +124,10 @@ export const DropZone = ({
         const error = firstRejection.errors[0];
 
         if (error.code === 'file-too-large') {
-          setErrorMessage(`File exceeds 50 MB limit (${formatBytes(firstRejection.file.size)}). Please select a file under 50 MB.`);
+          setErrorMessage(
+            `File exceeds the maximum ${limits.maxFileMb} MB upload limit (${formatBytes(firstRejection.file.size)}). Please upgrade to the Pro Plus plan.`
+          );
+          setUpgradeRequired(true);
         } else if (error.code === 'file-invalid-type') {
           setErrorMessage(`Invalid format (${firstRejection.file.name}). Supported: PDF, DOCX, TXT, CSV, XLSX, PNG, JPG.`);
         } else {
@@ -116,6 +138,32 @@ export const DropZone = ({
 
       if (acceptedFiles && acceptedFiles.length > 0) {
         const file = acceptedFiles[0];
+        const usedBytes = user?.storageUsedBytes || 0;
+
+        if (file.size > 50 * MB && effectivePlan !== 'pro-plus') {
+          setErrorMessage(
+            `File is more than 50 MB (${formatBytes(file.size)}). Please upgrade to the Pro Plus plan to upload files over 50 MB.`
+          );
+          setUpgradeRequired(true);
+          return;
+        }
+
+        if (file.size > 20 * MB && effectivePlan === 'free') {
+          setErrorMessage(
+            `File is between 20 MB and 50 MB (${formatBytes(file.size)}). Please upgrade to the Pro plan to upload files up to 50 MB.`
+          );
+          setUpgradeRequired(true);
+          return;
+        }
+
+        if (user?.role !== 'admin' && usedBytes + file.size > storageQuotaBytes) {
+          const nextPlan = effectivePlan === 'free' ? 'Pro' : 'Pro Plus';
+          setErrorMessage(
+            `Uploading this document would exceed your ${limits.storageQuotaMb} MB storage limit. Please upgrade to the ${nextPlan} plan.`
+          );
+          setUpgradeRequired(true);
+          return;
+        }
         setSelectedFile(file);
         setUploadedDoc(null);
 
@@ -124,7 +172,7 @@ export const DropZone = ({
         }
       }
     },
-    [autoUpload, handleUpload]
+    [autoUpload, handleUpload, user, effectivePlan, limits, storageQuotaBytes]
   );
 
   const {
@@ -136,7 +184,7 @@ export const DropZone = ({
   } = useDropzone({
     onDrop,
     accept: ACCEPTED_FILE_TYPES,
-    maxSize: MAX_SIZE_BYTES,
+    maxSize: Math.max(maxFileBytes, 200 * MB),
     multiple: false,
     disabled: isUploading,
   });
@@ -190,7 +238,7 @@ export const DropZone = ({
                 : 'Drag & Drop your document here, or click to browse'}
             </h3>
             <p className="text-xs sm:text-sm text-light-body dark:text-dark-body">
-              Supports digital PDFs, Word docs, scanned images with Gujarati/Hindi OCR, and data sheets up to <strong className="text-brand-red dark:text-brand-redBright font-semibold">50 MB</strong>
+              Supports digital PDFs, Word docs, scanned images with Gujarati/Hindi OCR, and data sheets up to <strong className="text-brand-red dark:text-brand-redBright font-semibold">{limits.maxFileMb} MB</strong>
             </p>
           </div>
 
@@ -219,13 +267,31 @@ export const DropZone = ({
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="p-3.5 rounded-xl bg-status-error/10 border border-status-error/30 flex items-center gap-2.5 text-xs text-status-error"
+            className="p-3.5 rounded-xl bg-status-error/10 border border-status-error/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-status-error"
           >
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span className="font-medium">{errorMessage}</span>
+            <div className="flex items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span className="font-medium">{errorMessage}</span>
+            </div>
+            {upgradeRequired && (
+              <Button
+                variant="primary"
+                size="sm"
+                leftIcon={Sparkles}
+                onClick={() => setShowPlanModal(true)}
+                className="shrink-0"
+              >
+                Upgrade Plan
+              </Button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
+
+      <UpgradePlanModal
+        isOpen={showPlanModal}
+        onClose={() => setShowPlanModal(false)}
+      />
 
       {/* Selected File / Upload Progress / Document Preview Card */}
       <AnimatePresence>

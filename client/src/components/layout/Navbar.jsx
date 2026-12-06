@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -19,16 +19,31 @@ import {
 import { useTheme } from '../../context/ThemeContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
+import { useNotifications } from '../../context/NotificationContext';
 import { Dropdown } from '../common/Dropdown';
 import { DocifyLogo } from '../common/DocifyLogo';
 
 export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
   const { isDark, toggleTheme } = useTheme();
   const { currentLanguage, setLanguage, t, languages } = useLanguage();
-  const { user, logout } = useAuth();
-  const [unreadCount, setUnreadCount] = useState(2);
+  const { user, isGuest, logout } = useAuth();
+  const { notifications, unreadCount, markAllRead } = useNotifications();
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
+      }
+    };
+    if (notifOpen) {
+      document.addEventListener('mousedown', handleOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [notifOpen]);
 
   const currentLangObj = languages.find((l) => l.code === currentLanguage) || languages[0];
 
@@ -40,32 +55,11 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
     onClick: () => setLanguage(lang.code),
   }));
 
-  const notificationDropdownItems = [
-    {
-      id: 'n1',
-      label: 'DocuMind OCR analysis completed',
-      badge: 'New',
-      onClick: () => setUnreadCount(0),
-    },
-    {
-      id: 'n2',
-      label: 'SmartTools PDF conversion ready to download',
-      badge: 'Success',
-      onClick: () => setUnreadCount(0),
-    },
-    { divider: true },
-    {
-      id: 'clear',
-      label: 'Mark all as read',
-      onClick: () => setUnreadCount(0),
-    },
-  ];
-
   const profileDropdownItems = [
     {
       id: 'user-info',
-      label: user?.name ? user.name : 'User Profile',
-      badge: user?.role === 'admin' ? 'Admin' : 'Pro',
+      label: isGuest ? 'Guest Mode' : user?.name ? user.name : 'User Profile',
+      badge: isGuest ? 'Guest' : user?.role === 'admin' ? 'Admin' : 'Pro',
       disabled: true,
     },
     {
@@ -83,9 +77,9 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
     { divider: true },
     {
       id: 'logout',
-      label: t('common.logout', 'Log Out'),
+      label: isGuest ? t('app.ctaSignIn', 'Sign In / Register') : t('common.logout', 'Log Out'),
       icon: LogOut,
-      danger: true,
+      danger: !isGuest,
       onClick: () => {
         logout();
         navigate('/login');
@@ -208,24 +202,86 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
           </motion.button>
 
           {/* Notification Bell */}
-          <Dropdown
-            align="right"
-            items={notificationDropdownItems}
-            trigger={
-              <button
-                type="button"
-                aria-label="Notifications"
-                className="relative p-2 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-heading dark:text-dark-heading hover:border-accent dark:hover:border-accent-light transition-colors"
-              >
-                <Bell className="w-4 h-4" />
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-accent text-[9px] font-bold text-white shadow-xs">
-                    {unreadCount}
-                  </span>
-                )}
-              </button>
-            }
-          />
+          <div ref={notifRef} className="relative inline-block text-left">
+            <button
+              type="button"
+              onClick={() => setNotifOpen((prev) => !prev)}
+              aria-label="Notifications"
+              className="relative p-2 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-heading dark:text-dark-heading hover:border-accent dark:hover:border-accent-light transition-colors cursor-pointer"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 flex h-4 min-w-[1rem] px-1 items-center justify-center rounded-full bg-accent text-[9px] font-bold text-white shadow-xs">
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+
+            <AnimatePresence>
+              {notifOpen && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: -4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -4 }}
+                  transition={{ duration: 0.15 }}
+                  className="absolute right-0 z-50 mt-2 w-80 sm:w-96 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface shadow-lg py-2 focus:outline-none backdrop-blur-md origin-top-right"
+                >
+                  <div className="px-4 py-2 border-b border-light-border dark:border-dark-border flex items-center justify-between">
+                    <span className="text-xs font-bold text-light-heading dark:text-dark-heading">
+                      Notifications
+                    </span>
+                    {unreadCount > 0 && (
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-accent/10 text-accent-dark dark:text-accent-light font-semibold">
+                        {unreadCount} unread
+                      </span>
+                    )}
+                  </div>
+
+                  {notifications.length === 0 ? (
+                    <div className="px-4 py-6 text-center text-xs text-light-body dark:text-dark-body">
+                      No notifications yet. Perform an upload or tool action to see updates here.
+                    </div>
+                  ) : (
+                    <div className={notifications.length > 5 ? 'max-h-72 overflow-y-auto divide-y divide-light-border/60 dark:divide-dark-border/60' : 'divide-y divide-light-border/60 dark:divide-dark-border/60'}>
+                      {notifications.map((n) => (
+                        <div
+                          key={n.id}
+                          className={`px-4 py-2.5 flex items-start justify-between gap-3 text-xs transition-colors ${
+                            !n.read
+                              ? 'bg-accent/5 text-light-heading dark:text-dark-heading font-medium'
+                              : 'text-light-body dark:text-dark-body'
+                          }`}
+                        >
+                          <p className="flex-1 line-clamp-2 leading-relaxed">
+                            {n.message}
+                          </p>
+                          {n.badge && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-accent/10 text-accent-dark dark:text-accent-light font-mono shrink-0 mt-0.5">
+                              {n.badge}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {notifications.length > 0 && (
+                    <div className="px-3 pt-2 mt-1 border-t border-light-border dark:border-dark-border">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          markAllRead();
+                        }}
+                        className="w-full py-1.5 px-2 rounded-lg text-xs font-semibold text-accent-dark dark:text-accent-light hover:bg-accent/10 transition-colors text-center"
+                      >
+                        Mark all as read
+                      </button>
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
           {/* User Profile Menu Button */}
           <Dropdown

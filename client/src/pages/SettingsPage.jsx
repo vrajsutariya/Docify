@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Settings,
   User,
@@ -13,10 +14,13 @@ import {
   AlertCircle,
   Sparkles,
   Trash2,
+  LogIn,
+  UserPlus,
 } from 'lucide-react';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
+import { PlansGrid } from '../components/common/UpgradePlanModal';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
@@ -25,7 +29,7 @@ import { authService } from '../services/authService';
 export const SettingsPage = () => {
   const { t, currentLanguage, setLanguage, languages } = useLanguage();
   const { isDark, toggleTheme, theme } = useTheme();
-  const { user, updateUser } = useAuth();
+  const { user, isGuest, userPlan, updateUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'preferences' | 'storage' | 'security'
 
@@ -47,7 +51,14 @@ export const SettingsPage = () => {
   const [cacheCleared, setCacheCleared] = useState(false);
 
   const storageUsedMb = ((user?.storageUsedBytes || 0) / (1024 * 1024)).toFixed(2);
-  const storageQuotaMb = user?.role === 'admin' ? 5120 : 100;
+  const storageQuotaMb =
+    user?.role === 'admin'
+      ? 5120
+      : userPlan === 'pro-plus'
+      ? 10240
+      : userPlan === 'pro'
+      ? 1024
+      : 20;
   const storagePercent = Math.min(
     100,
     Math.round((parseFloat(storageUsedMb) / storageQuotaMb) * 100)
@@ -176,68 +187,98 @@ export const SettingsPage = () => {
               Personal Information
             </h3>
             <p className="text-xs text-light-body dark:text-dark-body">
-              Update your account display identity used across workspaces and team reports.
+              {isGuest
+                ? 'Sign in or create an account to manage your personal profile.'
+                : 'Update your account display identity used across workspaces and team reports.'}
             </p>
           </div>
 
-          <form onSubmit={handleUpdateProfile} className="space-y-4 max-w-md">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-light-heading dark:text-dark-heading">
-                Display Name
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Your full name"
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-heading dark:text-dark-heading focus:outline-none focus:ring-2 focus:ring-accent"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-light-heading dark:text-dark-heading">
-                Email Address
-              </label>
-              <input
-                type="email"
-                value={user?.email || ''}
-                disabled
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-light-body dark:text-dark-body cursor-not-allowed opacity-75 font-mono"
-              />
-              <p className="text-[11px] text-light-body dark:text-dark-body">
-                Email is tied to your cryptographic authentication token.
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-light-heading dark:text-dark-heading block">
-                Account Authority Role
-              </label>
-              <div className="flex items-center gap-2">
-                <Badge variant={user?.role === 'admin' ? 'brand' : 'neutral'} icon={Shield}>
-                  {user?.role === 'admin' ? 'Full Administrator' : 'Standard User'}
-                </Badge>
+          {isGuest ? (
+            <div className="p-6 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-center space-y-4 max-w-md">
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-accent/10 border border-accent/25 flex items-center justify-center text-accent-dark dark:text-accent-light">
+                <LogIn className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="font-heading font-bold text-sm text-light-heading dark:text-dark-heading">
+                  Sign In to Your Account
+                </h4>
+                <p className="text-xs text-light-body dark:text-dark-body leading-relaxed">
+                  You are currently browsing without an account. Sign in or register to set up your personal profile, save history, and unlock all features.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <Link to="/login">
+                  <Button variant="primary" size="sm" leftIcon={LogIn}>
+                    Sign In
+                  </Button>
+                </Link>
+                <Link to="/register">
+                  <Button variant="outline" size="sm" leftIcon={UserPlus}>
+                    Create Free Account
+                  </Button>
+                </Link>
               </div>
             </div>
-
-            {profileSuccess && (
-              <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-status-success/10 text-status-success border border-status-success/20">
-                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                <span>{profileSuccess}</span>
+          ) : (
+            <form onSubmit={handleUpdateProfile} className="space-y-4 max-w-md">
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-light-heading dark:text-dark-heading">
+                  Display Name
+                </label>
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Your full name"
+                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-heading dark:text-dark-heading focus:outline-none focus:ring-2 focus:ring-accent"
+                />
               </div>
-            )}
 
-            {profileError && (
-              <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-status-danger/10 text-status-danger border border-status-danger/20">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{profileError}</span>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-light-heading dark:text-dark-heading">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={user?.email || ''}
+                  disabled
+                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-light-body dark:text-dark-body cursor-not-allowed opacity-75 font-mono"
+                />
+                <p className="text-[11px] text-light-body dark:text-dark-body">
+                  Email is tied to your cryptographic authentication token.
+                </p>
               </div>
-            )}
 
-            <Button variant="primary" size="md" type="submit" isLoading={profileLoading}>
-              Save Profile Changes
-            </Button>
-          </form>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-light-heading dark:text-dark-heading block">
+                  Account Authority Role
+                </label>
+                <div className="flex items-center gap-2">
+                  <Badge variant={user?.role === 'admin' ? 'brand' : 'neutral'} icon={Shield}>
+                    {user?.role === 'admin' ? 'Full Administrator' : 'Standard User'}
+                  </Badge>
+                </div>
+              </div>
+
+              {profileSuccess && (
+                <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-status-success/10 text-status-success border border-status-success/20">
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{profileSuccess}</span>
+                </div>
+              )}
+
+              {profileError && (
+                <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-status-danger/10 text-status-danger border border-status-danger/20">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{profileError}</span>
+                </div>
+              )}
+
+              <Button variant="primary" size="md" type="submit" isLoading={profileLoading}>
+                Save Profile Changes
+              </Button>
+            </form>
+          )}
         </Card>
       )}
 
@@ -326,71 +367,90 @@ export const SettingsPage = () => {
 
       {/* 3. STORAGE METER TAB */}
       {activeTab === 'storage' && (
-        <Card className="p-6 space-y-5 border border-light-border dark:border-dark-border">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-accent/10 text-accent-dark dark:text-accent-light">
-              <HardDrive className="w-5 h-5" />
+        <div className="space-y-6">
+          <Card className="p-6 space-y-5 border border-light-border dark:border-dark-border">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-accent/10 text-accent-dark dark:text-accent-light">
+                <HardDrive className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-heading font-bold text-base text-light-heading dark:text-dark-heading">
+                  Storage Quota Meter
+                </h3>
+                <p className="text-xs text-light-body dark:text-dark-body">
+                  Monitor storage used by your uploaded documents and datasets. SmartTools uploads are not counted in storage.
+                </p>
+              </div>
             </div>
+
+            <div className="p-5 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-light-heading dark:text-dark-heading">
+                  Storage Consumed:
+                </span>
+                <span className="font-mono font-bold text-accent-dark dark:text-accent-light">
+                  {storageUsedMb} MB / {storageQuotaMb} MB ({storagePercent}%)
+                </span>
+              </div>
+
+              <div className="w-full bg-light-bg dark:bg-dark-bg h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-accent h-full transition-all duration-500 rounded-full"
+                  style={{ width: `${Math.max(2, storagePercent)}%` }}
+                />
+              </div>
+
+              <p className="text-[11px] text-light-body dark:text-dark-body">
+                {user?.role === 'admin'
+                  ? 'Admin tier: 5 GB quota with unlimited batch operations.'
+                  : userPlan === 'pro-plus'
+                  ? 'Pro Plus tier: 10 GB storage limit (supports files > 50 MB). SmartTools uploads do not count toward this quota.'
+                  : userPlan === 'pro'
+                  ? 'Pro tier: 1 GB storage limit (supports files 20–50 MB). SmartTools uploads do not count toward this quota.'
+                  : 'Free tier: 20 MB storage limit (max 20 MB per document). SmartTools uploads do not count toward this quota.'}
+              </p>
+            </div>
+
+            <div className="flex items-center justify-between pt-2">
+              <div>
+                <h4 className="text-xs font-semibold text-light-heading dark:text-dark-heading">
+                  Clear Temporary Browser Cache
+                </h4>
+                <p className="text-[11px] text-light-body dark:text-dark-body">
+                  Frees up local session buffers without removing your uploaded cloud documents.
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleClearCache}
+                leftIcon={Trash2}
+              >
+                Clear Cache
+              </Button>
+            </div>
+
+            {cacheCleared && (
+              <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-status-success/10 text-status-success border border-status-success/20">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Temporary session cache cleared successfully!</span>
+              </div>
+            )}
+          </Card>
+
+          {/* Plans Section (Free, Pro, Pro Plus) visible to all users & guests */}
+          <Card className="p-6 space-y-4 border border-light-border dark:border-dark-border">
             <div>
               <h3 className="font-heading font-bold text-base text-light-heading dark:text-dark-heading">
-                Storage Quota Meter
+                Upgrade Storage & AI Plan
               </h3>
               <p className="text-xs text-light-body dark:text-dark-body">
-                Monitor storage used by your uploaded documents, processed datasets, and generated files.
+                Choose between Free, Pro, and Pro Plus plans to expand your storage limit and unlock all features.
               </p>
             </div>
-          </div>
-
-          <div className="p-5 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border space-y-3">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-light-heading dark:text-dark-heading">
-                Storage Consumed:
-              </span>
-              <span className="font-mono font-bold text-accent-dark dark:text-accent-light">
-                {storageUsedMb} MB / {storageQuotaMb} MB ({storagePercent}%)
-              </span>
-            </div>
-
-            <div className="w-full bg-light-bg dark:bg-dark-bg h-2 rounded-full overflow-hidden">
-              <div
-                className="bg-accent h-full transition-all duration-500 rounded-full"
-                style={{ width: `${Math.max(2, storagePercent)}%` }}
-              />
-            </div>
-
-            <p className="text-[11px] text-light-body dark:text-dark-body">
-              {user?.role === 'admin'
-                ? 'Admin tier: 5 GB quota with unlimited batch operations.'
-                : 'Standard tier: 100 MB free quota. Upgrade or purge past files when full.'}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between pt-2">
-            <div>
-              <h4 className="text-xs font-semibold text-light-heading dark:text-dark-heading">
-                Clear Temporary Browser Cache
-              </h4>
-              <p className="text-[11px] text-light-body dark:text-dark-body">
-                Frees up local session buffers without removing your uploaded cloud documents.
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleClearCache}
-              leftIcon={Trash2}
-            >
-              Clear Cache
-            </Button>
-          </div>
-
-          {cacheCleared && (
-            <div className="flex items-center gap-2 p-3 text-xs rounded-xl bg-status-success/10 text-status-success border border-status-success/20">
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Temporary session cache cleared successfully!</span>
-            </div>
-          )}
-        </Card>
+            <PlansGrid />
+          </Card>
+        </div>
       )}
 
       {/* 4. SECURITY & PASSWORD TAB */}

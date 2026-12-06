@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import {
@@ -7,11 +7,7 @@ import {
   Wrench,
   Sparkles,
   ArrowRight,
-  ShieldCheck,
-  Zap,
   Globe,
-  Sun,
-  Moon,
   CheckCircle2,
   UploadCloud,
   Cpu,
@@ -20,39 +16,32 @@ import {
   BookOpen,
   Briefcase,
   TrendingUp,
-  Layers,
-  Search,
   Check,
-  ChevronDown,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { useTheme } from '../context/ThemeContext';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 import { Card } from '../components/common/Card';
-import { Dropdown } from '../components/common/Dropdown';
 import { DocifyLogo } from '../components/common/DocifyLogo';
 
 export const Landing = () => {
-  const { isAuthenticated, guestLogin } = useAuth();
-  const { t, currentLanguage, setLanguage, languages } = useLanguage();
-  const { isDark, toggleTheme } = useTheme();
+  const { isAuthenticated, isGuest, guestLogin } = useAuth();
+  const { t } = useLanguage();
   const navigate = useNavigate();
+  const [activeNav, setActiveNav] = useState('#modules');
+
+  const navLinks = [
+    { href: '#modules', label: 'Modules' },
+    { href: '#how-it-works', label: 'How It Works' },
+    { href: '#personas', label: 'Use Cases' },
+    { href: '#multilingual', label: 'Multilingual' },
+  ];
 
   const handleGuestExplore = async () => {
     await guestLogin();
     navigate('/dashboard');
   };
-
-  const currentLangObj = languages.find((l) => l.code === currentLanguage) || languages[0];
-
-  const languageDropdownItems = languages.map((lang) => ({
-    id: lang.code,
-    label: `${lang.nativeName} (${lang.script})`,
-    active: lang.code === currentLanguage,
-    onClick: () => setLanguage(lang.code),
-  }));
 
   const containerVariants = {
     hidden: { opacity: 0 },
@@ -198,78 +187,44 @@ export const Landing = () => {
             </div>
           </Link>
 
-          {/* Center Links (Desktop) */}
-          <nav className="hidden md:flex items-center gap-6 text-xs font-semibold text-light-body dark:text-dark-body">
-            <a href="#modules" className="hover:text-accent-dark dark:hover:text-accent-light transition-colors">
-              Modules
-            </a>
-            <a href="#how-it-works" className="hover:text-accent-dark dark:hover:text-accent-light transition-colors">
-              How It Works
-            </a>
-            <a href="#personas" className="hover:text-accent-dark dark:hover:text-accent-light transition-colors">
-              Use Cases
-            </a>
-            <a href="#multilingual" className="hover:text-accent-dark dark:hover:text-accent-light transition-colors">
-              Multilingual
-            </a>
+          {/* Center Links (Desktop Pill Nav) */}
+          <nav className="hidden md:flex items-center p-1 rounded-full border border-light-border dark:border-white/10 bg-light-surface/80 dark:bg-white/5 backdrop-blur-md shadow-sm">
+            {navLinks.map((item) => {
+              const isActive = activeNav === item.href;
+              return (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setActiveNav(item.href)}
+                  className={`relative px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+                    isActive
+                      ? 'bg-white dark:bg-white/15 text-light-heading dark:text-white shadow-sm'
+                      : 'text-light-body dark:text-dark-body hover:text-light-heading dark:hover:text-white'
+                  }`}
+                >
+                  {isActive && (
+                    <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-6 h-1 rounded-full bg-accent dark:bg-white shadow-[0_0_8px_rgba(34,211,238,0.85)]" />
+                  )}
+                  {item.label}
+                </a>
+              );
+            })}
           </nav>
 
-          {/* Right Action buttons */}
-          <div className="flex items-center gap-2.5">
-            {/* Language Switcher */}
-            <Dropdown
-              align="right"
-              items={languageDropdownItems}
-              trigger={
-                <button
-                  type="button"
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface hover:border-accent text-light-heading dark:text-dark-heading text-xs font-semibold"
-                >
-                  <Globe className="w-3.5 h-3.5 text-accent-dark dark:text-accent-light" />
-                  <span>{currentLangObj.script}</span>
-                  <ChevronDown className="w-3 h-3 text-light-body dark:text-dark-body" />
-                </button>
-              }
-            />
-
-            {/* Dark/Light Theme Toggle */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label="Toggle Theme"
-              className="p-2 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-heading dark:text-dark-heading hover:border-accent transition-colors"
-            >
-              {isDark ? <Sun className="w-4 h-4 text-accent-light" /> : <Moon className="w-4 h-4 text-accent-dark" />}
-            </button>
-
-            {isAuthenticated ? (
+          {/* Right Action button */}
+          <div className="flex items-center">
+            {isAuthenticated && !isGuest ? (
               <Link to="/dashboard">
                 <Button variant="primary" size="sm" rightIcon={ArrowRight}>
                   {t('app.ctaDashboard', 'Open Dashboard')}
                 </Button>
               </Link>
             ) : (
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleGuestExplore}
-                  leftIcon={Sparkles}
-                  className="hidden sm:inline-flex border-accent/40 text-accent-dark dark:text-accent-light"
-                >
-                  Explore as Guest
+              <Link to="/register">
+                <Button variant="primary" size="sm" rightIcon={ArrowRight}>
+                  {t('auth.register', 'Register')}
                 </Button>
-                <Link to="/login">
-                  <Button variant="ghost" size="sm">
-                    {t('app.ctaSignIn', 'Sign In')}
-                  </Button>
-                </Link>
-                <Link to="/register">
-                  <Button variant="primary" size="sm" rightIcon={ArrowRight}>
-                    {t('app.ctaGetStarted', 'Get Started Free')}
-                  </Button>
-                </Link>
-              </div>
+              </Link>
             )}
           </div>
         </div>
@@ -290,7 +245,6 @@ export const Landing = () => {
             {/* Pill Badge */}
             <motion.div variants={itemVariants} className="flex justify-center">
               <Badge variant="brand" size="md">
-                <Sparkles className="w-3.5 h-3.5" />
                 {t('landing.introducing', 'Introducing Docify AI Suite')}
               </Badge>
             </motion.div>
@@ -500,7 +454,10 @@ export const Landing = () => {
                   </div>
 
                   <div className="pt-4">
-                    <Link to={isAuthenticated ? `/${m.id}` : '/register'} className="w-full block">
+                    <Link
+                      to={isAuthenticated && (!isGuest || m.id === 'smarttools') ? `/${m.id}` : '/register'}
+                      className="w-full block"
+                    >
                       <Button variant="secondary" size="md" className="w-full justify-between" rightIcon={ArrowRight}>
                         Launch {m.title}
                       </Button>

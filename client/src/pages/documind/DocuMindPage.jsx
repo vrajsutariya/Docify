@@ -77,8 +77,10 @@ import {
   submitQuizAttempt,
 } from '../../services/quizService';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
+import { GuestLockScreen } from '../../components/common/GuestLockScreen';
 
-export const DocuMindPage = () => {
+const DocuMindContent = () => {
   const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -1652,6 +1654,19 @@ export const DocuMindPage = () => {
       />
     </div>
   );
+};
+
+export const DocuMindPage = () => {
+  const { isGuest } = useAuth();
+  if (isGuest) {
+    return (
+      <GuestLockScreen
+        title="DocuMind Requires Login"
+        description="Guest accounts cannot use DocuMind AI document intelligence. Please sign in or create a free account to upload and analyze documents."
+      />
+    );
+  }
+  return <DocuMindContent />;
 };
 
 export default DocuMindPage;

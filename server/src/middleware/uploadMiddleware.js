@@ -75,7 +75,7 @@ export const upload = multer({
   storage,
   fileFilter,
   limits: {
-    fileSize: 50 * 1024 * 1024, // 50 MB max limit for large PDF processing
+    fileSize: 200 * 1024 * 1024, // 200 MB Multer ceiling (plan limits enforced in controller)
   },
 });
 

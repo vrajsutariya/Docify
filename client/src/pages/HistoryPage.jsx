@@ -21,9 +21,11 @@ import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
+import { GuestLockScreen } from '../components/common/GuestLockScreen';
 import { historyService } from '../services/historyService';
 
-export const HistoryPage = () => {
+const HistoryContent = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
 
@@ -342,6 +344,19 @@ export const HistoryPage = () => {
       </Modal>
     </div>
   );
+};
+
+export const HistoryPage = () => {
+  const { isGuest } = useAuth();
+  if (isGuest) {
+    return (
+      <GuestLockScreen
+        title="History Requires Login"
+        description="Guest accounts cannot view activity history or perform favorite actions. Please sign in or create a free account."
+      />
+    );
+  }
+  return <HistoryContent />;
 };
 
 export default HistoryPage;

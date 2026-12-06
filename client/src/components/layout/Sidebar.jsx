@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -14,9 +14,13 @@ import {
   ChevronRight,
   X,
   Sparkles,
+  Lock,
+  Crown,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
 import { DocifyLogo } from '../common/DocifyLogo';
+import { UpgradePlanModal } from '../common/UpgradePlanModal';
 import { cn } from '../../utils/cn';
 
 export const Sidebar = ({
@@ -26,6 +30,8 @@ export const Sidebar = ({
   onCloseMobile,
 }) => {
   const { t } = useLanguage();
+  const { user, isGuest } = useAuth();
+  const [planModalOpen, setPlanModalOpen] = useState(false);
 
   const mainNavigation = [
     {
@@ -38,44 +44,56 @@ export const Sidebar = ({
       to: '/documind',
       icon: FileText,
       label: t('nav.documind', 'DocuMind'),
-      badge: 'RAG',
+      badge: isGuest ? 'Login' : 'RAG',
+      locked: isGuest,
     },
     {
       to: '/datainsight',
       icon: BarChart3,
       label: t('nav.datainsight', 'DataInsight'),
-      badge: 'Data',
+      badge: isGuest ? 'Login' : 'Data',
+      locked: isGuest,
     },
     {
       to: '/smarttools',
       icon: Wrench,
       label: t('nav.smarttools', 'SmartTools'),
-      badge: '30+',
+      badge: isGuest ? '5 Free' : '26',
     },
   ];
 
   const secondaryNavigation = [
-    {
-      to: '/history',
-      icon: Clock,
-      label: t('nav.history', 'History'),
-    },
+    ...(!isGuest
+      ? [
+          {
+            to: '/history',
+            icon: Clock,
+            label: t('nav.history', 'History'),
+          },
+        ]
+      : []),
     {
       to: '/favorites',
       icon: Star,
       label: t('nav.favorites', 'Favorites'),
+      badge: isGuest ? 'Login' : undefined,
+      locked: isGuest,
     },
     {
       to: '/settings',
       icon: Settings,
       label: t('nav.settings', 'Settings'),
     },
-    {
-      to: '/admin',
-      icon: ShieldAlert,
-      label: t('nav.admin', 'Admin Panel'),
-      badge: 'Admin',
-    },
+    ...(user?.role === 'admin' && !isGuest
+      ? [
+          {
+            to: '/admin',
+            icon: ShieldAlert,
+            label: t('nav.admin', 'Admin Panel'),
+            badge: 'Admin',
+          },
+        ]
+      : []),
   ];
 
   const renderNavLink = (item, isMobile = false) => {
@@ -114,12 +132,13 @@ export const Sidebar = ({
             {(!collapsed || isMobile) && item.badge && (
               <span
                 className={cn(
-                  'text-[10px] px-1.5 py-0.5 rounded-md font-mono shrink-0',
+                  'inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded-md font-mono shrink-0',
                   isActive
                     ? 'bg-accent text-white dark:bg-accent-light dark:text-black font-bold'
                     : 'bg-light-surface dark:bg-dark-surface text-light-body dark:text-dark-body border border-light-border dark:border-dark-border'
                 )}
               >
+                {item.locked && <Lock className="w-2.5 h-2.5" />}
                 {item.badge}
               </span>
             )}
@@ -193,8 +212,21 @@ export const Sidebar = ({
         </div>
       </div>
 
-      {/* Bottom: Pro Card (No collapse button at bottom) */}
-      <div className="space-y-3 pt-4 border-t border-light-border dark:border-dark-border">
+      {/* Bottom: Plan & Pro Card */}
+      <div className="space-y-2.5 pt-4 border-t border-light-border dark:border-dark-border">
+        <button
+          type="button"
+          onClick={() => setPlanModalOpen(true)}
+          title={collapsed && !isMobile ? 'View Plans' : undefined}
+          className={cn(
+            'w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-accent/30 bg-accent/10 hover:bg-accent/15 text-accent-dark dark:text-accent-light text-xs font-semibold transition-colors cursor-pointer',
+            collapsed && !isMobile && 'justify-center px-0'
+          )}
+        >
+          <Crown className="w-4 h-4 shrink-0" />
+          {(!collapsed || isMobile) && <span className="truncate">Plans & Upgrade</span>}
+        </button>
+
         {(!collapsed || isMobile) && (
           <div className="p-3 rounded-xl bg-cyan-500/5 dark:bg-cyan-500/10 border border-cyan-500/20 flex items-start gap-2.5 shadow-xs">
             <DocifyLogo size="xs" animated={true} withGlow={true} className="mt-0.5" />
@@ -266,6 +298,10 @@ export const Sidebar = ({
           </div>
         )}
       </AnimatePresence>
+      <UpgradePlanModal
+        isOpen={planModalOpen}
+        onClose={() => setPlanModalOpen(false)}
+      />
     </>
   );
 };

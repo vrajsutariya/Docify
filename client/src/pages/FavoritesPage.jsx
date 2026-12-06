@@ -16,9 +16,11 @@ import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { useLanguage } from '../context/LanguageContext';
+import { useAuth } from '../context/AuthContext';
+import { GuestLockScreen } from '../components/common/GuestLockScreen';
 import { historyService } from '../services/historyService';
 
-export const FavoritesPage = () => {
+const FavoritesContent = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
 
@@ -84,6 +86,9 @@ export const FavoritesPage = () => {
 
   const filteredFavorites = favorites.filter((item) => {
     if (activeFilter === 'all') return true;
+    if (activeFilter === 'other') {
+      return !['documind', 'datainsight', 'smarttools'].includes(item.module);
+    }
     return item.module === activeFilter;
   });
 
@@ -106,12 +111,13 @@ export const FavoritesPage = () => {
         </div>
 
         {/* Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
+        <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'all', label: 'All Items' },
             { id: 'documind', label: 'DocuMind' },
             { id: 'datainsight', label: 'DataInsight' },
             { id: 'smarttools', label: 'SmartTools' },
+            { id: 'other', label: 'Other' },
           ].map((f) => (
             <button
               key={f.id}
@@ -214,6 +220,19 @@ export const FavoritesPage = () => {
       )}
     </div>
   );
+};
+
+export const FavoritesPage = () => {
+  const { isGuest } = useAuth();
+  if (isGuest) {
+    return (
+      <GuestLockScreen
+        title="Favorites Require Login"
+        description="Guest accounts cannot view or perform favorite actions. Please sign in or create a free account to bookmark items."
+      />
+    );
+  }
+  return <FavoritesContent />;
 };
 
 export default FavoritesPage;

@@ -1,4 +1,5 @@
 import api from './api';
+import { emitNotification } from '../context/NotificationContext';
 
 /**
  * Upload dataset file (CSV, XLSX, XLS, JSON) or import via Google Sheets URL
@@ -13,15 +14,25 @@ export const uploadDataset = async (input, parsedRows = null) => {
     if (parsedRows && Array.isArray(parsedRows) && parsedRows.length > 0) {
       formData.append('parsedRows', JSON.stringify(parsedRows));
     }
-    return await api.post('/data/upload', formData, {
+    const res = await api.post('/data/upload', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
     });
+    emitNotification({
+      message: `Dataset uploaded: ${input.name}`,
+      badge: 'Data',
+    });
+    return res;
   }
 
   // Google Sheets or URL payload
-  return await api.post('/data/upload', input);
+  const res = await api.post('/data/upload', input);
+  emitNotification({
+    message: 'Google Sheet dataset imported successfully',
+    badge: 'Data',
+  });
+  return res;
 };
 
 /**

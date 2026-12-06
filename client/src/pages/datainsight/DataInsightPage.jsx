@@ -42,10 +42,12 @@ import {
   exportDatasetFile,
 } from '../../services/dataService';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAuth } from '../../context/AuthContext';
+import { GuestLockScreen } from '../../components/common/GuestLockScreen';
 import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
 
-export const DataInsightPage = () => {
+const DataInsightContent = () => {
   const { t } = useLanguage();
   const [searchParams, setSearchParams] = useSearchParams();
   const datasetIdParam = searchParams.get('id');
@@ -709,6 +711,19 @@ export const DataInsightPage = () => {
       )}
     </div>
   );
+};
+
+export const DataInsightPage = () => {
+  const { isGuest } = useAuth();
+  if (isGuest) {
+    return (
+      <GuestLockScreen
+        title="DataInsight Requires Login"
+        description="Guest accounts cannot use DataInsight tabular analytics. Please sign in or create a free account to analyze spreadsheets and datasets."
+      />
+    );
+  }
+  return <DataInsightContent />;
 };
 
 export default DataInsightPage;

@@ -188,12 +188,48 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('docify_user', JSON.stringify(updatedUser));
   }, []);
 
+  const isGuest =
+    !!user &&
+    (user.isGuest === true ||
+      user.email === 'guest@docify.demo' ||
+      user._id === 'guest_demo_user' ||
+      (typeof token === 'string' && token.startsWith('guest_demo_token')));
+
+  const getStoredPlan = useCallback((u) => {
+    if (!u || !u._id) return 'free';
+    try {
+      return localStorage.getItem(`docify_plan_${u._id}`) || u.plan || 'free';
+    } catch {
+      return u.plan || 'free';
+    }
+  }, []);
+
+  const userPlan = isGuest ? 'free' : getStoredPlan(user);
+
+  const upgradePlan = useCallback(
+    (planId) => {
+      if (!user || isGuest) return false;
+      const validPlan = ['free', 'pro', 'pro-plus'].includes(planId) ? planId : 'free';
+      try {
+        localStorage.setItem(`docify_plan_${user._id}`, validPlan);
+      } catch {}
+      const updated = { ...user, plan: validPlan };
+      setUser(updated);
+      localStorage.setItem('docify_user', JSON.stringify(updated));
+      return true;
+    },
+    [user, isGuest]
+  );
+
   return (
     <AuthContext.Provider
       value={{
         user,
         token,
         isAuthenticated: !!user,
+        isGuest,
+        userPlan,
+        upgradePlan,
         isLoading,
         login,
         register,

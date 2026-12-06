@@ -1,4 +1,5 @@
 import api from './api';
+import { emitNotification } from '../context/NotificationContext';
 
 /**
  * Utility to prompt browser to download a Blob file
@@ -12,6 +13,10 @@ export const downloadBlob = (blob, defaultFilename = 'downloaded-file') => {
   link.click();
   link.parentNode.removeChild(link);
   window.URL.revokeObjectURL(url);
+  emitNotification({
+    message: `SmartTools processed: ${defaultFilename}`,
+    badge: 'SmartTools',
+  });
 };
 
 /* -------------------------------------------------------------------------- */
@@ -372,9 +377,14 @@ export const ocrExtract = async (file, language = 'eng') => {
   formData.append('file', file);
   formData.append('language', language);
 
-  return await api.post('/tools/ocr', formData, {
+  const res = await api.post('/tools/ocr', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });
+  emitNotification({
+    message: `OCR upload & extraction completed: ${file?.name || 'image'}`,
+    badge: 'OCR',
+  });
+  return res;
 };
 
 /* -------------------------------------------------------------------------- */

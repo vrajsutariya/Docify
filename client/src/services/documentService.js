@@ -1,4 +1,5 @@
 import api from './api';
+import { emitNotification } from '../context/NotificationContext';
 
 /**
  * Upload a document file with real-time upload progress tracking
@@ -10,9 +11,18 @@ export const uploadFile = async (file, onProgressCallback) => {
   const formData = new FormData();
   formData.append('file', file);
 
+  let activePlan = 'free';
+  try {
+    const storedUser = JSON.parse(localStorage.getItem('docify_user') || 'null');
+    if (storedUser?._id) {
+      activePlan = localStorage.getItem(`docify_plan_${storedUser._id}`) || storedUser.plan || 'free';
+    }
+  } catch {}
+
   const response = await api.post('/documents/upload', formData, {
     headers: {
       'Content-Type': 'multipart/form-data',
+      'x-user-plan': activePlan,
     },
     timeout: 300000, // 5 minutes timeout for large PDF upload, parsing, and OCR
     onUploadProgress: (progressEvent) => {
@@ -23,6 +33,17 @@ export const uploadFile = async (file, onProgressCallback) => {
         onProgressCallback(percentCompleted);
       }
     },
+  });
+
+  const isPdf = file?.name?.toLowerCase().endsWith('.pdf');
+  const isImage = /\.(png|jpe?g|webp|tiff)$/i.test(file?.name || '');
+  emitNotification({
+    message: isPdf
+      ? `PDF file uploaded: ${file.name}`
+      : isImage
+      ? `OCR image uploaded: ${file.name}`
+      : `Document uploaded: ${file?.name || 'file'}`,
+    badge: isPdf ? 'PDF' : isImage ? 'OCR' : 'Upload',
   });
 
   return response;

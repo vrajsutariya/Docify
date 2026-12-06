@@ -22,6 +22,26 @@ export const uploadDocument = async (req, res) => {
     return errorResponse(res, 'User authentication required.', 401);
   }
 
+  // Enforce plan-based document upload size limits
+  const MB = 1024 * 1024;
+  const plan = req.user?.role === 'admin' ? 'pro-plus' : (req.headers['x-user-plan'] || req.user?.plan || 'free');
+  if (req.file.size > 50 * MB && plan !== 'pro-plus') {
+    await fs.promises.unlink(req.file.path).catch(() => {});
+    return errorResponse(
+      res,
+      'File is more than 50 MB. Please upgrade to the Pro Plus plan to upload files over 50 MB.',
+      400
+    );
+  }
+  if (req.file.size > 20 * MB && plan === 'free') {
+    await fs.promises.unlink(req.file.path).catch(() => {});
+    return errorResponse(
+      res,
+      'File is between 20 MB and 50 MB. Please upgrade to the Pro plan to upload files up to 50 MB.',
+      400
+    );
+  }
+
   try {
     // Parse document using universal ingestion pipeline
     const parseResult = await parseDocument(
