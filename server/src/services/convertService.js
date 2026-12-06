@@ -1,6 +1,6 @@
 import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
-import { ZipArchive } from 'archiver';
+import archiver from 'archiver';
 import {
   Document,
   Paragraph,
@@ -644,7 +644,9 @@ export const streamZipArchive = (files, res, zipFilename = 'docify-bundle.zip') 
   res.setHeader('Content-Type', 'application/zip');
   res.setHeader('Content-Disposition', `attachment; filename="${zipFilename}"`);
 
-  const archive = new ZipArchive({ zlib: { level: 9 } });
+  const archive = archiver('zip', {
+    zlib: { level: 9 }
+  });
 
   archive.on('error', (err) => {
     console.error('[convertService] ZIP archiver error:', err);
