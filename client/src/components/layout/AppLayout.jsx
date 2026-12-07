@@ -4,6 +4,7 @@ import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
 import { Footer } from './Footer';
 import { Modal } from '../common/Modal';
+import { ParticleNetworkBackground } from '../common/ParticleNetworkBackground';
 import { Search, FileText, BarChart3, Wrench, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -86,7 +87,8 @@ export const AppLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-light-bg dark:bg-dark-bg text-light-body dark:text-dark-body flex flex-col font-sans transition-colors duration-200">
+    <div className="relative min-h-screen bg-light-bg dark:bg-dark-bg text-light-body dark:text-dark-body flex flex-col font-sans transition-colors duration-200">
+      <ParticleNetworkBackground />
       {/* Top Navigation */}
       <Navbar
         onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
@@ -94,7 +96,7 @@ export const AppLayout = () => {
       />
 
       {/* Main Container with Sidebar + Content */}
-      <div className="flex-1 flex w-full">
+      <div className="relative z-10 flex-1 flex w-full">
         <Sidebar
           collapsed={sidebarCollapsed}
           onToggleCollapse={handleToggleSidebar}

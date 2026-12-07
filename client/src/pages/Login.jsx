@@ -20,6 +20,7 @@ import { useTheme } from '../context/ThemeContext';
 import { Dropdown } from '../components/common/Dropdown';
 import { CosmicOrbitalBackground } from '../components/auth/CosmicOrbitalBackground';
 import { DocifyLogo } from '../components/common/DocifyLogo';
+import { LoadingTransitionOverlay } from '../components/common/LoadingTransitionOverlay';
 
 export const Login = () => {
   const [email, setEmail] = useState('');
@@ -29,6 +30,7 @@ export const Login = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGuestSubmitting, setIsGuestSubmitting] = useState(false);
+  const [redirectLoading, setRedirectLoading] = useState({ active: false, message: '' });
 
   const { login, guestLogin } = useAuth();
   const { t, currentLanguage, setLanguage, languages } = useLanguage();
@@ -60,7 +62,13 @@ export const Login = () => {
 
     if (result.success) {
       const target = location.state?.from?.pathname || '/dashboard';
-      navigate(target, { replace: true });
+      setRedirectLoading({
+        active: true,
+        message: 'Signing you in & loading your workspace...',
+      });
+      setTimeout(() => {
+        navigate(target, { replace: true });
+      }, 2200);
     } else {
       setErrorMessage(result.message || t('auth.loginFailed', 'Invalid credentials.'));
     }
@@ -70,11 +78,22 @@ export const Login = () => {
     setIsGuestSubmitting(true);
     await guestLogin();
     setIsGuestSubmitting(false);
-    navigate('/dashboard');
+    setRedirectLoading({
+      active: true,
+      message: 'Preparing Guest Explorer workspace...',
+    });
+    setTimeout(() => {
+      navigate('/dashboard');
+    }, 2200);
   };
 
   return (
     <div className="relative min-h-screen bg-slate-50 dark:bg-[#030712] text-slate-900 dark:text-slate-100 flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500/30 selection:text-cyan-600 dark:selection:text-cyan-200 transition-colors duration-200">
+      <LoadingTransitionOverlay
+        isVisible={redirectLoading.active}
+        message={redirectLoading.message}
+        durationMs={2200}
+      />
       {/* Cosmic background with orbital rings, nodes, and top beam */}
       <CosmicOrbitalBackground flyUp={isSubmitting || isGuestSubmitting} />
 

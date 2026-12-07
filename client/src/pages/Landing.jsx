@@ -24,12 +24,15 @@ import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 import { Card } from '../components/common/Card';
 import { DocifyLogo } from '../components/common/DocifyLogo';
+import { LoadingTransitionOverlay } from '../components/common/LoadingTransitionOverlay';
+import { ParticleNetworkBackground } from '../components/common/ParticleNetworkBackground';
 
 export const Landing = () => {
   const { isAuthenticated, isGuest, guestLogin } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const [activeNav, setActiveNav] = useState('#modules');
+  const [guestLoading, setGuestLoading] = useState(false);
 
   const navLinks = [
     { href: '#modules', label: 'Modules' },
@@ -40,7 +43,10 @@ export const Landing = () => {
 
   const handleGuestExplore = async () => {
     await guestLogin();
-    navigate('/dashboard');
+    setGuestLoading(true);
+    setTimeout(() => {
+      navigate('/dashboard');
+    }, 2200);
   };
 
   const containerVariants = {
@@ -164,7 +170,13 @@ export const Landing = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-light-bg dark:bg-dark-bg text-light-body dark:text-dark-body font-sans transition-colors duration-200">
+    <div className="relative min-h-screen bg-light-bg dark:bg-dark-bg text-light-body dark:text-dark-body font-sans transition-colors duration-200">
+      <ParticleNetworkBackground />
+      <LoadingTransitionOverlay
+        isVisible={guestLoading}
+        message="Preparing Guest Explorer workspace..."
+        durationMs={2200}
+      />
       {/* 1. Marketing Navigation Bar */}
       <header className="sticky top-0 z-50 w-full border-b border-light-border dark:border-dark-border bg-white/80 dark:bg-black/80 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">

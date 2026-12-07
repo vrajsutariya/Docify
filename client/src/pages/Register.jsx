@@ -22,6 +22,7 @@ import { useTheme } from '../context/ThemeContext';
 import { Dropdown } from '../components/common/Dropdown';
 import { CosmicOrbitalBackground } from '../components/auth/CosmicOrbitalBackground';
 import { DocifyLogo } from '../components/common/DocifyLogo';
+import { LoadingTransitionOverlay } from '../components/common/LoadingTransitionOverlay';
 
 export const Register = () => {
   const [name, setName] = useState('');
@@ -33,6 +34,7 @@ export const Register = () => {
   const [errorMessage, setErrorMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGuestSubmitting, setIsGuestSubmitting] = useState(false);
+  const [redirectLoading, setRedirectLoading] = useState({ active: false, message: '' });
 
   const { register, guestLogin } = useAuth();
   const { t, currentLanguage, setLanguage, languages } = useLanguage();
@@ -96,7 +98,13 @@ export const Register = () => {
 
     if (result.success) {
       setLanguage(selectedLanguage);
-      navigate('/dashboard', { replace: true });
+      setRedirectLoading({
+        active: true,
+        message: 'Creating your Docify workspace...',
+      });
+      setTimeout(() => {
+        navigate('/dashboard', { replace: true });
+      }, 2200);
     } else {
       setErrorMessage(result.message || 'Registration failed.');
     }
@@ -106,11 +114,22 @@ export const Register = () => {
     setIsGuestSubmitting(true);
     await guestLogin();
     setIsGuestSubmitting(false);
-    navigate('/dashboard');
+    setRedirectLoading({
+      active: true,
+      message: 'Preparing Guest Explorer workspace...',
+    });
+    setTimeout(() => {
+      navigate('/dashboard');
+    }, 2200);
   };
 
   return (
     <div className="relative min-h-screen bg-slate-50 dark:bg-[#030712] text-slate-900 dark:text-slate-100 flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500/30 selection:text-cyan-600 dark:selection:text-cyan-200 transition-colors duration-200">
+      <LoadingTransitionOverlay
+        isVisible={redirectLoading.active}
+        message={redirectLoading.message}
+        durationMs={2200}
+      />
       {/* Cosmic background with orbital rings, nodes, and top beam */}
       <CosmicOrbitalBackground flyUp={isSubmitting || isGuestSubmitting} />
 
