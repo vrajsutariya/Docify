@@ -26,24 +26,24 @@ export const Loader = ({
   showBar = true,
 }) => {
   const logoSizes = {
-    sm: 'sm',
-    md: 'md',
-    lg: 'lg',
-    xl: 'xl',
+    sm: 'xl',
+    md: '2xl',
+    lg: '3xl',
+    xl: '3xl',
   };
 
   const ringSizes = {
-    sm: 'w-10 h-10',
-    md: 'w-16 h-16',
-    lg: 'w-24 h-24',
-    xl: 'w-32 h-32',
+    sm: 'w-20 h-20',
+    md: 'w-28 h-28',
+    lg: 'w-36 h-36',
+    xl: 'w-40 h-40',
   };
 
   const barSizes = {
     sm: 'sm',
-    md: 'md',
-    lg: 'lg',
-    xl: 'lg',
+    md: 'sm',
+    lg: 'sm',
+    xl: 'sm',
   };
 
   const content = (
@@ -81,14 +81,14 @@ export const Loader = ({
         />
       </div>
 
-      {/* Branded Loading Bar & Status */}
+      {/* Branded Loading Bar & Status (compact small bar) */}
       {showBar && (
-        <div className="w-full max-w-xs sm:max-w-sm mt-1 px-2">
+        <div className="w-40 sm:w-48 mx-auto mt-1 px-2">
           <DocifyLoadingBar
             progress={progress}
             label={label}
             sublabel={sublabel}
-            size={barSizes[size] || 'md'}
+            size={barSizes[size] || 'sm'}
             showLogo={false} // logo is already prominently featured above
             showPercentage={typeof progress === 'number'}
           />
@@ -106,7 +106,7 @@ export const Loader = ({
 
   if (fullPage) {
     return (
-      <div className="min-h-[60vh] w-full flex items-center justify-center p-6">
+      <div className="min-h-[60vh] w-full flex items-center justify-center p-6 rounded-2xl bg-gradient-to-br from-cyan-50 via-cyan-100/70 to-teal-50 dark:from-[#021218] dark:via-[#041E28] dark:to-[#03151C]">
         {content}
       </div>
     );

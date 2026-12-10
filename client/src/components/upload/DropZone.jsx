@@ -56,7 +56,8 @@ export const DropZone = ({
   className = '',
 }) => {
   const { user, userPlan } = useAuth();
-  const effectivePlan = user?.role === 'admin' ? 'pro' : userPlan || 'free';
+  const isAdmin = ['admin', 'super_admin'].includes(user?.role);
+  const effectivePlan = isAdmin ? 'pro' : userPlan || 'free';
   const limits = PLAN_LIMITS[effectivePlan] || PLAN_LIMITS.free;
   const maxFileBytes = limits.maxFileMb * MB;
   const storageQuotaBytes = limits.storageQuotaMb * MB;
@@ -144,29 +145,31 @@ export const DropZone = ({
         const file = acceptedFiles[0];
         const usedBytes = user?.storageUsedBytes || 0;
 
-        if (file.size > 50 * MB && effectivePlan !== 'pro') {
-          setErrorMessage(
-            `File is more than 50 MB (${formatBytes(file.size)}). Please upgrade to the Pro plan to upload files over 50 MB.`
-          );
-          setUpgradeRequired(true);
-          return;
-        }
+        if (!isAdmin) {
+          if (file.size > 50 * MB && effectivePlan !== 'pro') {
+            setErrorMessage(
+              `File is more than 50 MB (${formatBytes(file.size)}). Please upgrade to the Pro plan to upload files over 50 MB.`
+            );
+            setUpgradeRequired(true);
+            return;
+          }
 
-        if (file.size > 20 * MB && effectivePlan === 'free') {
-          setErrorMessage(
-            `File is between 20 MB and 50 MB (${formatBytes(file.size)}). Please upgrade to the Plus plan to upload files up to 50 MB.`
-          );
-          setUpgradeRequired(true);
-          return;
-        }
+          if (file.size > 20 * MB && effectivePlan === 'free') {
+            setErrorMessage(
+              `File is between 20 MB and 50 MB (${formatBytes(file.size)}). Please upgrade to the Plus plan to upload files up to 50 MB.`
+            );
+            setUpgradeRequired(true);
+            return;
+          }
 
-        if (user?.role !== 'admin' && usedBytes + file.size > storageQuotaBytes) {
-          const nextPlan = effectivePlan === 'free' ? 'Plus' : 'Pro';
-          setErrorMessage(
-            `Uploading this document would exceed your ${limits.storageQuotaMb} MB storage limit. Please upgrade to the ${nextPlan} plan.`
-          );
-          setUpgradeRequired(true);
-          return;
+          if (usedBytes + file.size > storageQuotaBytes) {
+            const nextPlan = effectivePlan === 'free' ? 'Plus' : 'Pro';
+            setErrorMessage(
+              `Uploading this document would exceed your ${limits.storageQuotaMb} MB storage limit. Please upgrade to the ${nextPlan} plan.`
+            );
+            setUpgradeRequired(true);
+            return;
+          }
         }
         setSelectedFile(file);
         setUploadedDoc(null);
@@ -176,7 +179,7 @@ export const DropZone = ({
         }
       }
     },
-    [autoUpload, handleUpload, user, effectivePlan, limits, storageQuotaBytes]
+    [autoUpload, handleUpload, isAdmin, user, effectivePlan, limits, storageQuotaBytes]
   );
 
   const {
@@ -188,7 +191,7 @@ export const DropZone = ({
   } = useDropzone({
     onDrop,
     accept: ACCEPTED_FILE_TYPES,
-    maxSize: Math.max(maxFileBytes, 200 * MB),
+    maxSize: isAdmin ? undefined : Math.max(maxFileBytes, 200 * MB),
     multiple: false,
     disabled: isUploading,
   });
@@ -244,7 +247,14 @@ export const DropZone = ({
                 : 'Drag & Drop your document here, or click to browse'}
             </h3>
             <p className="text-xs sm:text-sm text-light-body dark:text-dark-body">
-              Supports digital PDFs, Word docs, scanned images with Gujarati/Hindi OCR, and data sheets up to <strong className="text-accent-dark dark:text-accent-light font-semibold">{limits.maxFileMb} MB</strong>
+              Supports digital PDFs, Word docs, scanned images with Gujarati/Hindi OCR, and data sheets{' '}
+              {isAdmin ? (
+                <strong className="text-accent-dark dark:text-accent-light font-semibold">(Unlimited size)</strong>
+              ) : (
+                <>
+                  up to <strong className="text-accent-dark dark:text-accent-light font-semibold">{limits.maxFileMb} MB</strong>
+                </>
+              )}
             </p>
           </div>
 
@@ -279,7 +289,7 @@ export const DropZone = ({
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span className="font-medium">{errorMessage}</span>
             </div>
-            {upgradeRequired && (
+            {upgradeRequired && !isAdmin && (
               <Button
                 variant="primary"
                 size="sm"

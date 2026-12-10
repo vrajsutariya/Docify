@@ -9,7 +9,7 @@ export const ProtectedRoute = ({ children }) => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-black text-light-body dark:text-dark-body p-6">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-50 via-cyan-100/80 to-teal-50 dark:from-[#021218] dark:via-[#041E28] dark:to-[#03151C] text-light-body dark:text-dark-body p-6">
         <Loader
           size="lg"
           label="Authenticating Docify Session..."

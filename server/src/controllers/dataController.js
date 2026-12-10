@@ -28,7 +28,7 @@ const getAuthorizedDataset = async (datasetId, userId, userRole) => {
     throw error;
   }
 
-  if (dataset.userId.toString() !== userId.toString() && userRole !== 'admin') {
+  if (dataset.userId.toString() !== userId.toString() && !['admin', 'super_admin'].includes(userRole)) {
     const error = new Error('Access denied. You do not own this dataset.');
     error.statusCode = 403;
     throw error;

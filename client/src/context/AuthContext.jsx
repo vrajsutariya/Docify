@@ -218,7 +218,8 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
-  const userPlan = isGuest ? 'free' : getStoredPlan(user);
+  const isAdmin = ['admin', 'super_admin'].includes(user?.role);
+  const userPlan = isGuest ? 'free' : isAdmin ? 'pro' : getStoredPlan(user);
 
   const upgradePlan = useCallback(
     (planId) => {

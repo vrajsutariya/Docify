@@ -38,10 +38,15 @@ export const uploadDocument = async (req, res) => {
     return errorResponse(res, 'User authentication required.', 401);
   }
 
-  // Enforce plan-based document upload size limits
+  // Enforce plan-based document upload size limits (admins & super_admins have unlimited uploads)
   const MB = 1024 * 1024;
-  const plan = req.user?.role === 'admin' ? 'pro' : (req.headers['x-user-plan'] || req.user?.plan || 'free');
-  if (req.file.size > 50 * MB && plan !== 'pro') {
+  const isAdmin = ['admin', 'super_admin'].includes(req.user?.role);
+  const plan = isAdmin ? 'pro' : (req.headers['x-user-plan'] || req.user?.plan || 'free');
+  if (!isAdmin && req.file.size > 200 * MB) {
+    await fs.promises.unlink(req.file.path).catch(() => {});
+    return errorResponse(res, 'File size exceeds maximum allowed limit of 200 MB.', 400);
+  }
+  if (!isAdmin && req.file.size > 50 * MB && plan !== 'pro') {
     await fs.promises.unlink(req.file.path).catch(() => {});
     return errorResponse(
       res,
@@ -49,7 +54,7 @@ export const uploadDocument = async (req, res) => {
       400
     );
   }
-  if (req.file.size > 20 * MB && plan === 'free') {
+  if (!isAdmin && req.file.size > 20 * MB && plan === 'free') {
     await fs.promises.unlink(req.file.path).catch(() => {});
     return errorResponse(
       res,
@@ -208,7 +213,7 @@ export const getDocumentById = async (req, res) => {
     }
 
     // Ownership check
-    if (document.userId.toString() !== userId && req.user?.role !== 'admin') {
+    if (document.userId.toString() !== userId && !['admin', 'super_admin'].includes(req.user?.role)) {
       return errorResponse(res, 'Access denied. You do not own this document.', 403);
     }
 
@@ -234,7 +239,7 @@ export const deleteDocument = async (req, res) => {
       return errorResponse(res, 'Document not found', 404);
     }
 
-    if (document.userId.toString() !== userId && req.user?.role !== 'admin') {
+    if (document.userId.toString() !== userId && !['admin', 'super_admin'].includes(req.user?.role)) {
       return errorResponse(res, 'Access denied. You do not own this document.', 403);
     }
 

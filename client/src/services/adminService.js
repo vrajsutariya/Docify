@@ -16,7 +16,21 @@ export const adminService = {
   },
 
   /**
-   * Update user role (user <-> admin)
+   * Create/insert a new admin or user (Super Admin only)
+   */
+  async createUserOrAdmin(payload) {
+    return await api.post('/admin/users', payload);
+  },
+
+  /**
+   * Update user/admin details (Super Admin only)
+   */
+  async updateUser(id, payload) {
+    return await api.put(`/admin/users/${id}`, payload);
+  },
+
+  /**
+   * Update user role (user <-> admin) (Super Admin only)
    */
   async updateUserRole(id, role) {
     return await api.patch(`/admin/users/${id}/role`, { role });

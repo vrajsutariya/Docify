@@ -1,4 +1,8 @@
 import mongoose from 'mongoose';
+import tls from 'tls';
+
+// Ensure Node.js 24 OpenSSL 3.5 uses TLS 1.2 for reliable MongoDB Atlas handshakes
+tls.DEFAULT_MAX_VERSION = 'TLSv1.2';
 
 const LOCAL_MONGO_URI = process.env.LOCAL_MONGO_URI || 'mongodb://127.0.0.1:27017/docify';
 const PRIMARY_MONGO_URI = process.env.MONGO_URI || LOCAL_MONGO_URI;
@@ -71,7 +75,7 @@ export const connectDB = async () => {
     ? {
         ...baseOptions,
         tls: true,
-        tlsAllowInvalidCertificates: true,
+        family: 4,
       }
     : baseOptions;
 

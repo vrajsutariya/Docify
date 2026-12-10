@@ -154,7 +154,11 @@ export const getAllUsers = async (req, res, next) => {
 
     const filter = {};
     if (role && role !== 'all') {
-      filter.role = role;
+      if (role === 'admin') {
+        filter.role = { $in: ['admin', 'super_admin'] };
+      } else {
+        filter.role = role;
+      }
     }
     if (search) {
       filter.$or = [
@@ -203,9 +207,139 @@ export const getAllUsers = async (req, res, next) => {
 };
 
 /**
+ * @route   POST /api/admin/users
+ * @desc    Create/insert a new admin or user (Super Admin only)
+ * @access  Super Admin only
+ */
+export const createUserOrAdmin = async (req, res, next) => {
+  try {
+    const { name, email, password, role = 'admin', preferredLanguage, theme } = req.body;
+
+    if (!name || !email || !password) {
+      return errorResponse(res, 'Name, email, and password are required', 400);
+    }
+
+    if (password.length < 6) {
+      return errorResponse(res, 'Password must be at least 6 characters long', 400);
+    }
+
+    if (!['user', 'admin'].includes(role)) {
+      return errorResponse(res, "Invalid role. Allowed values: 'user', 'admin'", 400);
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const existing = await User.findOne({ email: normalizedEmail });
+    if (existing) {
+      return errorResponse(res, 'An account with this email already exists', 409);
+    }
+
+    const newUser = await User.create({
+      name: name.trim(),
+      email: normalizedEmail,
+      password,
+      role,
+      preferredLanguage: preferredLanguage && ['en', 'gu', 'hi'].includes(preferredLanguage) ? preferredLanguage : 'en',
+      theme: theme && ['dark', 'light'].includes(theme) ? theme : 'dark',
+    });
+
+    const currentAdminId = req.user?.id || req.user?._id;
+    await logActivity({
+      userId: currentAdminId,
+      userEmail: req.user?.email || 'super_admin',
+      action: role === 'admin' ? 'ADMIN_CREATE' : 'USER_CREATE',
+      module: 'admin',
+      details: `Created ${role} account for ${newUser.email}`,
+    });
+
+    return successResponse(
+      res,
+      { user: { ...newUser.toJSON(), documentsCount: 0 } },
+      `${role === 'admin' ? 'Admin' : 'User'} created successfully`,
+      201
+    );
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * @route   PUT /api/admin/users/:id
+ * @desc    Update user/admin details (name, email, password, role) (Super Admin only)
+ * @access  Super Admin only
+ */
+export const updateUser = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const { name, email, password, role, preferredLanguage, theme } = req.body;
+
+    const targetUser = await User.findById(id);
+    if (!targetUser) {
+      return errorResponse(res, 'User not found', 404);
+    }
+
+    if (targetUser.role === 'super_admin' && role && role !== 'super_admin') {
+      return errorResponse(res, 'Cannot change the Super Admin role.', 400);
+    }
+
+    if (role && targetUser.role !== 'super_admin' && !['user', 'admin'].includes(role)) {
+      return errorResponse(res, "Invalid role. Allowed values: 'user', 'admin'", 400);
+    }
+
+    if (email) {
+      const normalizedEmail = email.toLowerCase().trim();
+      if (normalizedEmail !== targetUser.email) {
+        const duplicate = await User.findOne({ email: normalizedEmail, _id: { $ne: id } });
+        if (duplicate) {
+          return errorResponse(res, 'Another account with this email already exists', 409);
+        }
+        targetUser.email = normalizedEmail;
+      }
+    }
+
+    if (name && name.trim()) {
+      targetUser.name = name.trim();
+    }
+
+    if (password && password.trim().length > 0) {
+      if (password.trim().length < 6) {
+        return errorResponse(res, 'Password must be at least 6 characters long', 400);
+      }
+      targetUser.password = password.trim();
+    }
+
+    if (role && targetUser.role !== 'super_admin') {
+      targetUser.role = role;
+    }
+
+    if (preferredLanguage && ['en', 'gu', 'hi'].includes(preferredLanguage)) {
+      targetUser.preferredLanguage = preferredLanguage;
+    }
+
+    if (theme && ['dark', 'light'].includes(theme)) {
+      targetUser.theme = theme;
+    }
+
+    await targetUser.save();
+
+    const currentAdminId = req.user?.id || req.user?._id;
+    await logActivity({
+      userId: currentAdminId,
+      userEmail: req.user?.email || 'super_admin',
+      action: 'USER_UPDATE',
+      module: 'admin',
+      details: `Updated account details for ${targetUser.email}`,
+    });
+
+    return successResponse(res, { user: targetUser.toJSON() }, 'User updated successfully');
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
  * @route   PATCH /api/admin/users/:id/role
- * @desc    Update user role (user <-> admin)
- * @access  Admin only
+ * @desc    Update user role (user <-> admin) (Super Admin only)
+ * @access  Super Admin only
  */
 export const updateUserRole = async (req, res, next) => {
   try {
@@ -216,28 +350,28 @@ export const updateUserRole = async (req, res, next) => {
       return errorResponse(res, "Invalid role. Allowed values: 'user', 'admin'", 400);
     }
 
-    const currentAdminId = req.user?.id || req.user?._id;
-    if (id === currentAdminId && role !== 'admin') {
-      const adminCount = await User.countDocuments({ role: 'admin' });
-      if (adminCount <= 1) {
-        return errorResponse(res, 'Cannot revoke your own admin role as the only administrator.', 400);
-      }
-    }
-
-    const user = await User.findByIdAndUpdate(id, { role }, { new: true }).select('-password');
-    if (!user) {
+    const targetUser = await User.findById(id);
+    if (!targetUser) {
       return errorResponse(res, 'User not found', 404);
     }
 
+    if (targetUser.role === 'super_admin' || targetUser.email === 'admin@docify.com') {
+      return errorResponse(res, 'Cannot modify the Super Admin role.', 400);
+    }
+
+    const currentAdminId = req.user?.id || req.user?._id;
+    targetUser.role = role;
+    await targetUser.save();
+
     await logActivity({
       userId: currentAdminId,
-      userEmail: req.user?.email || 'admin',
+      userEmail: req.user?.email || 'super_admin',
       action: 'USER_ROLE_UPDATE',
       module: 'admin',
-      details: `Changed role of ${user.email} to ${role}`,
+      details: `Changed role of ${targetUser.email} to ${role}`,
     });
 
-    return successResponse(res, { user }, `User role updated to ${role}`);
+    return successResponse(res, { user: targetUser.toJSON() }, `User role updated to ${role}`);
   } catch (err) {
     next(err);
   }
@@ -245,21 +379,30 @@ export const updateUserRole = async (req, res, next) => {
 
 /**
  * @route   DELETE /api/admin/users/:id
- * @desc    Permanently delete a user and their associated documents, datasets, and disk files
- * @access  Admin only
+ * @desc    Permanently delete a user/admin and their associated documents, datasets, and disk files
+ * @access  Admin (for users) / Super Admin (for admins and users)
  */
 export const deleteUser = async (req, res, next) => {
   try {
     const { id } = req.params;
     const currentAdminId = req.user?.id || req.user?._id;
+    const currentAdminRole = req.user?.role || req.currentUser?.role;
 
-    if (id === currentAdminId) {
-      return errorResponse(res, 'You cannot delete your own admin account.', 400);
+    if (id === String(currentAdminId)) {
+      return errorResponse(res, 'You cannot delete your own account.', 400);
     }
 
     const user = await User.findById(id);
     if (!user) {
       return errorResponse(res, 'User not found', 404);
+    }
+
+    if (user.role === 'super_admin' || user.email === 'admin@docify.com') {
+      return errorResponse(res, 'The Super Admin account cannot be deleted.', 403);
+    }
+
+    if (user.role === 'admin' && currentAdminRole !== 'super_admin') {
+      return errorResponse(res, 'Only the Super Admin can remove an admin account.', 403);
     }
 
     // 1. Delete user's documents & disk files

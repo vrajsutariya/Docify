@@ -32,7 +32,8 @@ export const Sidebar = ({
 }) => {
   const { t } = useLanguage();
   const { user, isGuest, userPlan } = useAuth();
-  const isDataInsightLocked = isGuest || !['plus', 'pro'].includes(userPlan);
+  const isAdmin = ['admin', 'super_admin'].includes(user?.role);
+  const isDataInsightLocked = isGuest || (!isAdmin && !['plus', 'pro'].includes(userPlan));
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const asideRef = useRef(null);
 
@@ -102,13 +103,24 @@ export const Sidebar = ({
       icon: Settings,
       label: t('nav.settings', 'Settings'),
     },
-    ...(user?.role === 'admin' && !isGuest
+    ...(['admin', 'super_admin'].includes(user?.role) && !isGuest
       ? [
           {
             to: '/admin',
             icon: ShieldAlert,
             label: t('nav.admin', 'Admin Panel'),
-            badge: 'Admin',
+            badge: user?.role === 'super_admin' ? 'Super' : 'Admin',
+            end: true,
+          },
+        ]
+      : []),
+    ...(user?.role === 'super_admin' && !isGuest
+      ? [
+          {
+            to: '/admin/manage',
+            icon: Crown,
+            label: t('nav.superAdminManage', 'Manage Admins'),
+            badge: 'Root',
           },
         ]
       : []),
@@ -230,23 +242,25 @@ export const Sidebar = ({
         </div>
       </div>
 
-      {/* c) Bottom: Plan & Docify AI Suite Card (pinned to bottom, does not scroll) */}
+      {/* c) Bottom: Plan (non-admins only) & Docify AI Suite Card (pinned to bottom, does not scroll) */}
       <div className="shrink-0 sidebar-bottom space-y-2 pt-2.5 mt-2 border-t border-light-border dark:border-dark-border">
-        <button
-          type="button"
-          onClick={() => {
-            if (isMobile && onCloseMobile) onCloseMobile();
-            setPlanModalOpen(true);
-          }}
-          title={collapsed && !isMobile ? 'View Plans' : undefined}
-          className={cn(
-            'w-full flex items-center gap-2 px-3 py-1.5 rounded-xl border border-accent/30 bg-accent/10 hover:bg-accent/15 text-accent-dark dark:text-accent-light text-xs font-semibold transition-colors cursor-pointer',
-            collapsed && !isMobile && 'justify-center px-0'
-          )}
-        >
-          <Crown className="w-4 h-4 shrink-0" />
-          {(!collapsed || isMobile) && <span className="truncate">Plans & Upgrade</span>}
-        </button>
+        {!isAdmin && (
+          <button
+            type="button"
+            onClick={() => {
+              if (isMobile && onCloseMobile) onCloseMobile();
+              setPlanModalOpen(true);
+            }}
+            title={collapsed && !isMobile ? 'View Plans' : undefined}
+            className={cn(
+              'w-full flex items-center gap-2 px-3 py-1.5 rounded-xl border border-accent/30 bg-accent/10 hover:bg-accent/15 text-accent-dark dark:text-accent-light text-xs font-semibold transition-colors cursor-pointer',
+              collapsed && !isMobile && 'justify-center px-0'
+            )}
+          >
+            <Crown className="w-4 h-4 shrink-0" />
+            {(!collapsed || isMobile) && <span className="truncate">Plans & Upgrade</span>}
+          </button>
+        )}
 
         {(!collapsed || isMobile) && (
           <div className="sidebar-bottom-card p-2.5 rounded-xl bg-cyan-500/5 dark:bg-cyan-500/10 border border-cyan-500/20 flex items-start gap-2 shadow-xs">

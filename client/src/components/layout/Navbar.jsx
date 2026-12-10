@@ -75,7 +75,7 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
     {
       id: 'user-info',
       label: isGuest ? 'Guest Mode' : user?.name ? user.name : 'User Profile',
-      badge: isGuest ? 'Guest' : user?.role === 'admin' ? 'Admin' : 'Pro',
+      badge: isGuest ? 'Guest' : user?.role === 'super_admin' ? 'Super Admin' : user?.role === 'admin' ? 'Admin' : 'Pro',
       disabled: true,
     },
     {
@@ -101,7 +101,7 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
         logoutTimerRef.current = setTimeout(() => {
           logout();
           navigate('/login');
-        }, 1400);
+        }, 200);
       },
     },
   ];

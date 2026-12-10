@@ -42,8 +42,13 @@ export const Dashboard = () => {
   const [showPostLoginLoader, setShowPostLoginLoader] = useState(() =>
     Boolean(location.state?.showPostLoginLoader)
   );
-  const loaderStartRef = useRef(location.state?.loaderStartTime || Date.now());
-  const loaderTimeoutRef = useRef(null);
+  const [loaderForceReady, setLoaderForceReady] = useState(false);
+
+  useEffect(() => {
+    if (!showPostLoginLoader) return;
+    const timer = setTimeout(() => setLoaderForceReady(true), 250);
+    return () => clearTimeout(timer);
+  }, [showPostLoginLoader]);
 
   const [documents, setDocuments] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -67,14 +72,6 @@ export const Dashboard = () => {
       setDatasetCount(0);
       setLoading(false);
       setRefreshing(false);
-      if (loaderTimeoutRef.current) {
-        clearTimeout(loaderTimeoutRef.current);
-      }
-      const elapsed = Date.now() - loaderStartRef.current;
-      const remaining = Math.max(0, 1600 - elapsed);
-      loaderTimeoutRef.current = setTimeout(() => {
-        setShowPostLoginLoader(false);
-      }, remaining);
       return;
     }
 
@@ -106,14 +103,6 @@ export const Dashboard = () => {
     } finally {
       setLoading(false);
       setRefreshing(false);
-      if (loaderTimeoutRef.current) {
-        clearTimeout(loaderTimeoutRef.current);
-      }
-      const elapsed = Date.now() - loaderStartRef.current;
-      const remaining = Math.max(0, 1600 - elapsed);
-      loaderTimeoutRef.current = setTimeout(() => {
-        setShowPostLoginLoader(false);
-      }, remaining);
     }
   }, [isGuest, searchQuery, selectedType]);
 
@@ -121,11 +110,6 @@ export const Dashboard = () => {
     if (location.state?.showPostLoginLoader) {
       navigate(location.pathname, { replace: true, state: {} });
     }
-    return () => {
-      if (loaderTimeoutRef.current) {
-        clearTimeout(loaderTimeoutRef.current);
-      }
-    };
   }, []);
 
   useEffect(() => {
@@ -186,6 +170,8 @@ export const Dashboard = () => {
     <div className="space-y-8 pt-0 pb-4 max-w-7xl mx-auto">
       <AppLoader
         isVisible={showPostLoginLoader}
+        isReady={!loading || loaderForceReady}
+        onComplete={() => setShowPostLoginLoader(false)}
         animateIn={false}
         onRetry={fetchDocuments}
       />

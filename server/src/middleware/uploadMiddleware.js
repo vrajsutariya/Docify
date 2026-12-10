@@ -74,9 +74,6 @@ const fileFilter = (req, file, cb) => {
 export const upload = multer({
   storage,
   fileFilter,
-  limits: {
-    fileSize: 200 * 1024 * 1024, // 200 MB Multer ceiling (plan limits enforced in controller)
-  },
 });
 
 /**

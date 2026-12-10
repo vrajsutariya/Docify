@@ -9,7 +9,7 @@ export const AdminRoute = ({ children }) => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-black text-light-body dark:text-dark-body p-6">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-cyan-50 via-cyan-100/80 to-teal-50 dark:from-[#021218] dark:via-[#041E28] dark:to-[#03151C] text-light-body dark:text-dark-body p-6">
         <Loader
           size="lg"
           label="Verifying Administrative Privileges..."
@@ -23,8 +23,8 @@ export const AdminRoute = ({ children }) => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // Strictly enforce role === 'admin'
-  if (user?.role !== 'admin') {
+  // Enforce role is 'admin' or 'super_admin'
+  if (!['admin', 'super_admin'].includes(user?.role)) {
     return <Navigate to="/dashboard" state={{ unauthorized: true, from: location }} replace />;
   }
 

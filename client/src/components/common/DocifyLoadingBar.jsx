@@ -33,22 +33,22 @@ export const DocifyLoadingBar = ({
 
   const sizeConfig = {
     sm: {
-      barHeight: 'h-1.5',
-      logoSize: 'xs',
+      barHeight: 'h-1',
+      logoSize: 'md',
       text: 'text-xs',
       subtext: 'text-[10px]',
       badge: 'text-[10px]',
     },
     md: {
-      barHeight: 'h-2.5',
-      logoSize: 'sm',
+      barHeight: 'h-1.5',
+      logoSize: 'lg',
       text: 'text-xs sm:text-sm',
       subtext: 'text-[11px]',
       badge: 'text-xs',
     },
     lg: {
-      barHeight: 'h-3.5',
-      logoSize: 'md',
+      barHeight: 'h-2',
+      logoSize: 'xl',
       text: 'text-sm sm:text-base',
       subtext: 'text-xs',
       badge: 'text-xs',
@@ -111,15 +111,15 @@ export const DocifyLoadingBar = ({
 
         {/* Fill Bar */}
         {isIndeterminate ? (
-          /* Indeterminate Scanning Light Sweep */
+          /* Indeterminate Cyan On/Off Light Flash */
           <motion.div
-            className="absolute top-0 bottom-0 w-2/5 rounded-full bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_15px_rgba(6,182,212,0.8)]"
+            className="w-full h-full rounded-full bg-cyan-500 dark:bg-cyan-400"
             animate={{
-              left: ['-40%', '100%'],
+              opacity: [0.15, 1, 0.15],
             }}
             transition={{
               repeat: Infinity,
-              duration: 1.4,
+              duration: 1.0,
               ease: 'easeInOut',
             }}
           />

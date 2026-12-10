@@ -22,8 +22,9 @@ import { Modal } from '../../components/common/Modal';
 import { adminService } from '../../services/adminService';
 import { useAuth } from '../../context/AuthContext';
 
-export const UsersManager = () => {
+export const UsersManager = ({ onDataChanged }) => {
   const { user: currentAdmin } = useAuth();
+  const isSuperAdmin = currentAdmin?.role === 'super_admin';
   const [users, setUsers] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 1 });
   const [search, setSearch] = useState('');
@@ -66,6 +67,14 @@ export const UsersManager = () => {
     return () => clearTimeout(timer);
   }, [search, roleFilter]);
 
+  useEffect(() => {
+    if (deleteModalUser) return;
+    const interval = setInterval(() => {
+      fetchUsers(pagination.page, search, roleFilter);
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [pagination.page, search, roleFilter, deleteModalUser]);
+
   const handleRoleToggle = async (user) => {
     const newRole = user.role === 'admin' ? 'user' : 'admin';
     try {
@@ -74,8 +83,9 @@ export const UsersManager = () => {
       setActionSuccess(`Role for ${user.email} updated to ${newRole}`);
       setTimeout(() => setActionSuccess(null), 3000);
       fetchUsers(pagination.page);
+      if (onDataChanged) onDataChanged();
     } catch (err) {
-      setError(err?.message || 'Failed to update user role.');
+      setError(err?.response?.data?.message || err?.message || 'Failed to update user role.');
     }
   };
 
@@ -89,8 +99,9 @@ export const UsersManager = () => {
       setTimeout(() => setActionSuccess(null), 3000);
       setDeleteModalUser(null);
       fetchUsers(pagination.page);
+      if (onDataChanged) onDataChanged();
     } catch (err) {
-      setError(err?.message || 'Failed to delete user.');
+      setError(err?.response?.data?.message || err?.message || 'Failed to delete user.');
     } finally {
       setIsDeleting(false);
     }
@@ -170,7 +181,8 @@ export const UsersManager = () => {
             </thead>
             <tbody className="divide-y divide-light-border dark:divide-dark-border">
               {users.map((u) => {
-                const isAdmin = u.role === 'admin';
+                const isSuper = u.role === 'super_admin';
+                const isAdmin = u.role === 'admin' || isSuper;
                 const isSelf = u._id === currentAdmin?._id || u._id === currentAdmin?.id;
                 const storageMb = ((u.storageUsedBytes || 0) / (1024 * 1024)).toFixed(2);
 
@@ -206,7 +218,7 @@ export const UsersManager = () => {
                         size="sm"
                         icon={isAdmin ? ShieldCheck : Shield}
                       >
-                        {isAdmin ? 'Admin' : 'Regular User'}
+                        {isSuper ? 'Super Admin' : isAdmin ? 'Admin' : 'Regular User'}
                       </Badge>
                     </td>
 
@@ -224,25 +236,29 @@ export const UsersManager = () => {
 
                     <td className="py-3.5 px-4 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleRoleToggle(u)}
-                          disabled={isSelf}
-                          className="text-[11px] h-7 px-2"
-                        >
-                          {isAdmin ? 'Demote' : 'Make Admin'}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDeleteModalUser(u)}
-                          disabled={isSelf}
-                          className="text-status-danger hover:bg-status-danger/10 h-7 w-7 p-0"
-                          title="Purge user"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </Button>
+                        {isSuperAdmin && !isSuper && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleRoleToggle(u)}
+                            disabled={isSelf}
+                            className="text-[11px] h-7 px-2"
+                          >
+                            {isAdmin ? 'Demote' : 'Make Admin'}
+                          </Button>
+                        )}
+                        {!isSuper && (!isAdmin || isSuperAdmin) && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setDeleteModalUser(u)}
+                            disabled={isSelf}
+                            className="text-status-danger hover:bg-status-danger/10 h-7 w-7 p-0"
+                            title="Purge user"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>

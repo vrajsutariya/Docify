@@ -56,19 +56,18 @@ export const SettingsPage = () => {
   // Storage Cache State
   const [cacheCleared, setCacheCleared] = useState(false);
 
+  const isAdmin = ['admin', 'super_admin'].includes(user?.role);
   const storageUsedMb = ((user?.storageUsedBytes || 0) / (1024 * 1024)).toFixed(2);
-  const storageQuotaMb =
-    user?.role === 'admin'
-      ? 5120
-      : userPlan === 'pro'
-      ? 10240
-      : userPlan === 'plus'
-      ? 1024
-      : 20;
-  const storagePercent = Math.min(
-    100,
-    Math.round((parseFloat(storageUsedMb) / storageQuotaMb) * 100)
-  );
+  const storageQuotaMb = isAdmin
+    ? Infinity
+    : userPlan === 'pro'
+    ? 10240
+    : userPlan === 'plus'
+    ? 1024
+    : 20;
+  const storagePercent = isAdmin
+    ? 0
+    : Math.min(100, Math.round((parseFloat(storageUsedMb) / storageQuotaMb) * 100));
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
@@ -264,8 +263,12 @@ export const SettingsPage = () => {
                   Account Authority Role
                 </label>
                 <div className="flex items-center gap-2">
-                  <Badge variant={user?.role === 'admin' ? 'brand' : 'neutral'} icon={Shield}>
-                    {user?.role === 'admin' ? 'Full Administrator' : 'Standard User'}
+                  <Badge variant={['admin', 'super_admin'].includes(user?.role) ? 'brand' : 'neutral'} icon={Shield}>
+                    {user?.role === 'super_admin'
+                      ? 'Super Administrator'
+                      : user?.role === 'admin'
+                      ? 'Full Administrator'
+                      : 'Standard User'}
                   </Badge>
                 </div>
               </div>
@@ -399,20 +402,22 @@ export const SettingsPage = () => {
                   Storage Consumed:
                 </span>
                 <span className="font-mono font-bold text-accent-dark dark:text-accent-light">
-                  {storageUsedMb} MB / {storageQuotaMb} MB ({storagePercent}%)
+                  {isAdmin
+                    ? `${storageUsedMb} MB / Unlimited`
+                    : `${storageUsedMb} MB / ${storageQuotaMb} MB (${storagePercent}%)`}
                 </span>
               </div>
 
               <div className="w-full bg-light-bg dark:bg-dark-bg h-2 rounded-full overflow-hidden">
                 <div
                   className="bg-accent h-full transition-all duration-500 rounded-full"
-                  style={{ width: `${Math.max(2, storagePercent)}%` }}
+                  style={{ width: isAdmin ? '100%' : `${Math.max(2, storagePercent)}%` }}
                 />
               </div>
 
               <p className="text-[11px] text-light-body dark:text-dark-body">
-                {user?.role === 'admin'
-                  ? 'Admin tier: 5 GB quota with unlimited batch operations.'
+                {isAdmin
+                  ? 'Admin tier: Unlimited file uploads, storage quota, and batch operations.'
                   : userPlan === 'pro'
                   ? 'Pro tier: 10 GB storage limit (supports files > 50 MB). SmartTools uploads do not count toward this quota.'
                   : userPlan === 'plus'
@@ -448,18 +453,20 @@ export const SettingsPage = () => {
             )}
           </Card>
 
-          {/* Plans Section (Free, Pro, Pro Plus) visible to all users & guests */}
-          <Card className="p-6 space-y-4 border border-light-border dark:border-dark-border">
-            <div>
-              <h3 className="font-heading font-bold text-base text-light-heading dark:text-dark-heading">
-                Upgrade Storage & AI Plan
-              </h3>
-              <p className="text-xs text-light-body dark:text-dark-body">
-                Choose between Free, Plus, and Pro plans to expand your storage limit and unlock all features.
-              </p>
-            </div>
-            <PlansGrid />
-          </Card>
+          {/* Plans Section (Free, Pro, Pro Plus) hidden for admins */}
+          {!isAdmin && (
+            <Card className="p-6 space-y-4 border border-light-border dark:border-dark-border">
+              <div>
+                <h3 className="font-heading font-bold text-base text-light-heading dark:text-dark-heading">
+                  Upgrade Storage & AI Plan
+                </h3>
+                <p className="text-xs text-light-body dark:text-dark-body">
+                  Choose between Free, Plus, and Pro plans to expand your storage limit and unlock all features.
+                </p>
+              </div>
+              <PlansGrid />
+            </Card>
+          )}
         </div>
       )}
 

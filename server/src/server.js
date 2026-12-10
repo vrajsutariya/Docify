@@ -14,8 +14,31 @@ import mongoose from 'mongoose';
 import app from './app.js';
 import { connectDB } from './config/db.js';
 import { initCleanupScheduler } from './jobs/cleanupJob.js';
+import { User } from './models/User.js';
 
 const PORT = process.env.PORT || 5000;
+
+const seedSuperAdmin = async () => {
+  try {
+    const superAdminEmail = 'admin@docify.com';
+    const existing = await User.findOne({ email: superAdminEmail });
+    if (!existing) {
+      await User.create({
+        name: 'Super Admin',
+        email: superAdminEmail,
+        password: 'Admin@123',
+        role: 'super_admin',
+      });
+      console.log('✅ Super Admin seeded (admin@docify.com)');
+    } else if (existing.role !== 'super_admin') {
+      existing.role = 'super_admin';
+      await existing.save();
+      console.log('✅ Super Admin role ensured for admin@docify.com');
+    }
+  } catch (err) {
+    console.error('⚠️ Failed to seed Super Admin:', err.message);
+  }
+};
 
 // Start application
 const startServer = async () => {
@@ -29,6 +52,9 @@ const startServer = async () => {
     if (mongoose.connection.readyState !== 1) {
       throw new Error('MongoDB is not connected!');
     }
+
+    // Step 2.5: Ensure Super Admin account exists
+    await seedSuperAdmin();
 
     // Step 3: Initialize cleanup scheduler
     initCleanupScheduler();

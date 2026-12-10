@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/authMiddleware.js';
-import { requireAdmin } from '../middleware/adminMiddleware.js';
+import { requireAdmin, requireSuperAdmin } from '../middleware/adminMiddleware.js';
 import {
   getSystemStats,
   getAllUsers,
+  createUserOrAdmin,
+  updateUser,
   updateUserRole,
   deleteUser,
   getActivityLogs,
@@ -19,9 +21,11 @@ router.use(requireAuth, requireAdmin);
 // System telemetry & metrics
 router.get('/stats', getSystemStats);
 
-// User management
+// User & Admin management (CRUD & role promotion restricted to Super Admin)
 router.get('/users', getAllUsers);
-router.patch('/users/:id/role', updateUserRole);
+router.post('/users', requireSuperAdmin, createUserOrAdmin);
+router.put('/users/:id', requireSuperAdmin, updateUser);
+router.patch('/users/:id/role', requireSuperAdmin, updateUserRole);
 router.delete('/users/:id', deleteUser);
 
 // Audit logs

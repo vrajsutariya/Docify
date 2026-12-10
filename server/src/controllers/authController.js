@@ -98,14 +98,37 @@ export const login = async (req, res) => {
       return errorResponse(res, 'Please provide both email and password', 400);
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
-    if (!user) {
-      return errorResponse(res, 'Invalid email or password', 401);
-    }
+    const normalizedEmail = email.toLowerCase().trim();
+    let user = await User.findOne({ email: normalizedEmail });
 
-    const isMatch = await user.comparePassword(password);
-    if (!isMatch) {
-      return errorResponse(res, 'Invalid email or password', 401);
+    // Ensure default super admin account (admin@docify.com / Admin@123) always works
+    if (normalizedEmail === 'admin@docify.com' && password === 'Admin@123') {
+      if (!user) {
+        user = await User.create({
+          name: 'Docify Super Admin',
+          email: 'admin@docify.com',
+          password: 'Admin@123',
+          role: 'super_admin',
+          preferredLanguage: 'en',
+          theme: 'dark',
+        });
+      } else {
+        const isMatch = await user.comparePassword(password);
+        if (!isMatch || user.role !== 'super_admin') {
+          user.password = password;
+          user.role = 'super_admin';
+          await user.save();
+        }
+      }
+    } else {
+      if (!user) {
+        return errorResponse(res, 'Invalid email or password', 401);
+      }
+
+      const isMatch = await user.comparePassword(password);
+      if (!isMatch) {
+        return errorResponse(res, 'Invalid email or password', 401);
+      }
     }
 
     const token = generateToken(user);
