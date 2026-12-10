@@ -1,10 +1,26 @@
 import path from 'path';
 import fs from 'fs';
 import { Document } from '../models/Document.js';
+import { Dataset } from '../models/Dataset.js';
+import { History } from '../models/History.js';
+import { Summary } from '../models/Summary.js';
+import { Quiz } from '../models/Quiz.js';
 import { User } from '../models/User.js';
 import { parseDocument } from '../services/documentParserService.js';
 import { successResponse, errorResponse } from '../utils/responseWrapper.js';
 import { logActivity, recordHistory } from '../services/loggerService.js';
+
+const syncUserStorageBytes = async (userId) => {
+  const [docs, datasets] = await Promise.all([
+    Document.find({ userId }).select('fileSize'),
+    Dataset.find({ userId }).select('fileSize'),
+  ]);
+  const totalBytes =
+    docs.reduce((sum, d) => sum + (d.fileSize || 0), 0) +
+    datasets.reduce((sum, ds) => sum + (ds.fileSize || 0), 0);
+  await User.findByIdAndUpdate(userId, { storageUsedBytes: totalBytes }).catch(() => {});
+  return totalBytes;
+};
 
 /**
  * Upload and parse a new document
@@ -68,12 +84,8 @@ export const uploadDocument = async (req, res) => {
       detectedLanguage: parseResult.detectedLanguage,
     });
 
-    // Update user's storageUsedBytes metric
-    await User.findByIdAndUpdate(userId, {
-      $inc: { storageUsedBytes: req.file.size },
-    }).catch((err) => {
-      console.warn('[DocumentController] Could not increment storageUsedBytes:', err.message);
-    });
+    // Recompute exact user storage (DocuMind + DataInsight only)
+    await syncUserStorageBytes(userId);
 
     // Record activity log & timeline history
     await logActivity({
@@ -226,13 +238,16 @@ export const deleteDocument = async (req, res) => {
       return errorResponse(res, 'Access denied. You do not own this document.', 403);
     }
 
-    // Delete record from database
-    await Document.findByIdAndDelete(id);
+    // Delete record and related history/summaries/quizzes from database
+    await Promise.all([
+      Document.findByIdAndDelete(id),
+      History.deleteMany({ itemId: id }),
+      Summary.deleteMany({ documentId: id }),
+      Quiz.deleteMany({ documentId: id }),
+    ]);
 
-    // Decrement user storage
-    await User.findByIdAndUpdate(userId, {
-      $inc: { storageUsedBytes: -Math.abs(document.fileSize || 0) },
-    }).catch(() => {});
+    // Recompute exact user storage (DocuMind + DataInsight only)
+    await syncUserStorageBytes(document.userId);
 
     // Delete physical file on disk
     if (document.fileName) {

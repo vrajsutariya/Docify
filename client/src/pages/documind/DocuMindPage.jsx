@@ -566,7 +566,7 @@ const DocuMindContent = () => {
               <select
                 value={docId || ''}
                 onChange={(e) => setSearchParams({ docId: e.target.value })}
-                className="py-2 pl-3 pr-8 rounded-xl text-xs font-medium bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-heading dark:text-dark-heading focus:outline-none focus:border-brand-red dark:focus:border-brand-redBright max-w-xs truncate cursor-pointer shadow-sm"
+                className="py-2 pl-3 pr-8 rounded-xl text-xs font-medium bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-heading dark:text-dark-heading focus:outline-none focus:border-accent dark:focus:border-accent-light max-w-xs truncate cursor-pointer shadow-sm"
               >
                 {userDocs.map((d) => (
                   <option key={d._id} value={d._id}>
@@ -606,7 +606,7 @@ const DocuMindContent = () => {
             exit={{ opacity: 0, height: 0 }}
             className="overflow-hidden"
           >
-            <Card className="p-6 border-dashed border-2 border-brand-red/40 bg-brand-red/5 dark:bg-brand-red/10">
+            <Card className="p-6 border-dashed border-2 border-accent/40 bg-accent/5 dark:bg-accent/10">
               <DropZone
                 onUploadSuccess={(newDoc) => {
                   setShowUploadModal(false);
@@ -636,7 +636,7 @@ const DocuMindContent = () => {
             {/* Title & Metadata Badges */}
             <div className="space-y-1.5 min-w-0">
               <div className="flex items-center gap-2.5 flex-wrap">
-                <FileText className="w-5 h-5 text-brand-red dark:text-brand-redBright shrink-0" />
+                <FileText className="w-5 h-5 text-accent dark:text-accent-light shrink-0" />
                 <h2 className="font-heading font-bold text-lg text-light-heading dark:text-dark-heading truncate max-w-xl">
                   {activeDoc.originalName}
                 </h2>
@@ -663,7 +663,7 @@ const DocuMindContent = () => {
                 <span>{(activeDoc.wordCount || 0).toLocaleString()} words</span>
                 <span>•</span>
                 <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-brand-orange" />
+                  <Clock className="w-3.5 h-3.5 text-accent-light" />
                   ~{activeDoc.readingTimeMinutes || 1} min read
                 </span>
                 {activeDoc.detectedLanguage && activeDoc.detectedLanguage !== 'unknown' && (
@@ -685,7 +685,7 @@ const DocuMindContent = () => {
                     handleTabChange('translate');
                     handleTranslate('en');
                   }}
-                  className="px-2.5 py-1 rounded-lg hover:text-brand-red transition-colors"
+                  className="px-2.5 py-1 rounded-lg hover:text-accent transition-colors"
                 >
                   EN
                 </button>
@@ -694,7 +694,7 @@ const DocuMindContent = () => {
                     handleTabChange('translate');
                     handleTranslate('gu');
                   }}
-                  className="px-2.5 py-1 rounded-lg hover:text-brand-red transition-colors"
+                  className="px-2.5 py-1 rounded-lg hover:text-accent transition-colors"
                 >
                   ગુ
                 </button>
@@ -703,7 +703,7 @@ const DocuMindContent = () => {
                     handleTabChange('translate');
                     handleTranslate('hi');
                   }}
-                  className="px-2.5 py-1 rounded-lg hover:text-brand-red transition-colors"
+                  className="px-2.5 py-1 rounded-lg hover:text-accent transition-colors"
                 >
                   हिं
                 </button>
@@ -769,7 +769,7 @@ const DocuMindContent = () => {
                   onClick={() => handleTabChange(tab.id)}
                   className={`flex items-center gap-2 px-3.5 py-3 border-b-2 font-heading text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
                     isActive
-                      ? 'border-brand-red text-brand-red dark:border-brand-redBright dark:text-brand-redBright'
+                      ? 'border-accent text-accent dark:border-accent-light dark:text-accent-light'
                       : 'border-transparent text-light-body dark:text-dark-body hover:text-light-heading dark:hover:text-dark-heading hover:border-light-border dark:hover:border-dark-border'
                   }`}
                 >
@@ -784,7 +784,7 @@ const DocuMindContent = () => {
           {!['chat', 'quiz', 'flashcards', 'mindmap', 'notes', 'compare', 'citations', 'highlights'].includes(activeTab) && (
             <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-light-surface/60 dark:bg-dark-surface/60 border border-light-border dark:border-dark-border">
               <span className="text-xs text-light-body dark:text-dark-body font-medium flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-brand-orange" />
+                <Sparkles className="w-3.5 h-3.5 text-accent-light" />
                 Powered by Google Gemini Document Intelligence
               </span>
 
@@ -905,7 +905,7 @@ const DocuMindContent = () => {
               {quizStage === 'list' && (
                 <div className="space-y-6">
                   {/* Top Banner Card with Generate Button */}
-                  <Card className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-gradient-to-br from-light-surface via-transparent to-brand-red/5 dark:from-dark-surface dark:to-brand-red/10 border-light-border dark:border-dark-border">
+                  <Card className="p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 bg-gradient-to-br from-light-surface via-transparent to-accent/5 dark:from-dark-surface dark:to-accent/10 border-light-border dark:border-dark-border">
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <Badge variant="brand" size="sm">
@@ -928,7 +928,7 @@ const DocuMindContent = () => {
                       size="lg"
                       leftIcon={Sparkles}
                       onClick={() => setShowQuizConfigModal(true)}
-                      className="bg-brand-gradient shadow-glow-red shrink-0"
+                      className="bg-brand-gradient shadow-glow-cyan shrink-0"
                     >
                       Generate New Quiz
                     </Button>
@@ -938,7 +938,7 @@ const DocuMindContent = () => {
                   {loadingQuizzes ? (
                     <Card className="p-8 space-y-4">
                       <div className="flex items-center gap-3">
-                        <div className="w-5 h-5 rounded-full border-2 border-brand-red border-t-transparent animate-spin" />
+                        <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
                         <span className="text-xs font-semibold">Loading document assessments...</span>
                       </div>
                     </Card>
@@ -955,7 +955,7 @@ const DocuMindContent = () => {
                         variant="primary"
                         leftIcon={Sparkles}
                         onClick={() => setShowQuizConfigModal(true)}
-                        className="bg-brand-gradient shadow-glow-red"
+                        className="bg-brand-gradient shadow-glow-cyan"
                       >
                         Create First Quiz Now
                       </Button>
@@ -965,7 +965,7 @@ const DocuMindContent = () => {
                       {quizzes.map((quizItem) => (
                         <Card
                           key={quizItem._id}
-                          className="p-5 space-y-4 hover:border-brand-red/40 transition-all flex flex-col justify-between"
+                          className="p-5 space-y-4 hover:border-accent/40 transition-all flex flex-col justify-between"
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between">
@@ -1056,7 +1056,7 @@ const DocuMindContent = () => {
                     variant="primary"
                     leftIcon={Sparkles}
                     onClick={() => setShowQuizConfigModal(true)}
-                    className="bg-brand-gradient shadow-glow-red"
+                    className="bg-brand-gradient shadow-glow-cyan"
                   >
                     Generate Flashcards with AI
                   </Button>
@@ -1087,7 +1087,7 @@ const DocuMindContent = () => {
                         onClick={() => setAbstractionDepth(level.id)}
                         className={`relative px-4 sm:px-6 py-2.5 rounded-xl font-heading text-xs sm:text-sm font-semibold transition-all ${
                           isSelected
-                            ? 'bg-gradient-to-r from-brand-red to-brand-orange text-white shadow-glow-red scale-[1.02]'
+                            ? 'bg-gradient-to-r from-accent to-accent-light text-white shadow-glow-cyan scale-[1.02]'
                             : 'text-light-body dark:text-dark-body hover:text-light-heading dark:hover:text-dark-heading hover:bg-light-bg/50 dark:hover:bg-dark-bg/50'
                         }`}
                       >
@@ -1102,7 +1102,7 @@ const DocuMindContent = () => {
               {loadingSummary ? (
                 <Card className="p-8 space-y-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full border-2 border-brand-red border-t-transparent animate-spin" />
+                    <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
                     <span className="text-xs font-semibold text-light-heading dark:text-dark-heading">
                       Generating multi-level abstraction with Gemini AI...
                     </span>
@@ -1123,10 +1123,10 @@ const DocuMindContent = () => {
                   >
                     {/* Level 1: Short Summary */}
                     {abstractionDepth === 'short' && (
-                      <Card className="p-6 sm:p-8 space-y-4 border-l-4 border-l-brand-red dark:border-l-brand-redBright bg-gradient-to-br from-brand-red/5 via-transparent to-brand-orange/5">
+                      <Card className="p-6 sm:p-8 space-y-4 border-l-4 border-l-accent dark:border-l-accent-light bg-gradient-to-br from-accent/5 via-transparent to-accent-light/5">
                         <div className="flex items-center justify-between">
                           <h3 className="font-heading text-lg font-bold text-light-heading dark:text-dark-heading flex items-center gap-2">
-                            <Sparkles className="w-4 h-4 text-brand-red dark:text-brand-redBright" />
+                            <Sparkles className="w-4 h-4 text-accent dark:text-accent-light" />
                             Executive Overview
                           </h3>
                           <Badge variant="brand" size="sm">2–3 Sentences</Badge>
@@ -1157,9 +1157,9 @@ const DocuMindContent = () => {
                               initial={{ opacity: 0, x: -6 }}
                               animate={{ opacity: 1, x: 0 }}
                               transition={{ delay: idx * 0.05 }}
-                              className="p-3.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border flex items-start gap-3 hover:border-brand-red dark:hover:border-brand-redBright transition-colors"
+                              className="p-3.5 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border flex items-start gap-3 hover:border-accent dark:hover:border-accent-light transition-colors"
                             >
-                              <span className="flex items-center justify-center w-6 h-6 rounded-lg bg-brand-red/10 text-brand-red dark:bg-brand-redBright/10 dark:text-brand-redBright font-mono font-bold text-xs shrink-0 mt-0.5">
+                              <span className="flex items-center justify-center w-6 h-6 rounded-lg bg-accent/10 text-accent dark:bg-accent-light/10 dark:text-accent-light font-mono font-bold text-xs shrink-0 mt-0.5">
                                 {idx + 1}
                               </span>
                               <p className="text-xs sm:text-sm text-light-heading dark:text-dark-heading font-medium leading-relaxed indic-text">
@@ -1216,7 +1216,7 @@ const DocuMindContent = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                   {/* People */}
                   <Card className="p-5 space-y-3">
-                    <div className="flex items-center gap-2 text-brand-red dark:text-brand-redBright">
+                    <div className="flex items-center gap-2 text-accent dark:text-accent-light">
                       <Users className="w-4 h-4" />
                       <h4 className="font-heading font-semibold text-sm">People & Stakeholders</h4>
                     </div>
@@ -1225,7 +1225,7 @@ const DocuMindContent = () => {
                         keyInfoData.people.map((person, idx) => (
                           <span
                             key={idx}
-                            className="px-2.5 py-1 rounded-lg text-xs font-medium bg-brand-red/10 text-brand-red dark:bg-brand-redBright/15 dark:text-brand-redBright border border-brand-red/20"
+                            className="px-2.5 py-1 rounded-lg text-xs font-medium bg-accent/10 text-accent dark:bg-accent-light/15 dark:text-accent-light border border-accent/20"
                           >
                             {person}
                           </span>
@@ -1343,7 +1343,7 @@ const DocuMindContent = () => {
               ) : sentimentData ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Sentiment Card */}
-                  <Card className="p-6 space-y-4 border-l-4 border-l-brand-orange bg-gradient-to-br from-brand-orange/5 to-transparent">
+                  <Card className="p-6 space-y-4 border-l-4 border-l-accent-light bg-gradient-to-br from-accent-light/5 to-transparent">
                     <div className="flex items-center justify-between">
                       <h3 className="font-heading font-bold text-base text-light-heading dark:text-dark-heading">
                         Tone & Sentiment Analysis
@@ -1373,7 +1373,7 @@ const DocuMindContent = () => {
                       </div>
                       <div className="w-full h-2 rounded-full bg-light-border dark:bg-dark-border overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-brand-orange to-brand-red"
+                          className="h-full rounded-full bg-gradient-to-r from-accent-light to-accent"
                           style={{
                             width: `${Math.round((sentimentData.sentiment?.score || 0.75) * 100)}%`,
                           }}
@@ -1487,7 +1487,7 @@ const DocuMindContent = () => {
               {translating ? (
                 <Card className="p-8 space-y-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-5 h-5 rounded-full border-2 border-brand-red border-t-transparent animate-spin" />
+                    <div className="w-5 h-5 rounded-full border-2 border-accent border-t-transparent animate-spin" />
                     <span className="text-xs font-semibold text-light-heading dark:text-dark-heading">
                       Translating content with Gemini into {targetTranslationLang === 'gu' ? 'Gujarati' : targetTranslationLang === 'hi' ? 'Hindi' : 'English'}...
                     </span>
@@ -1499,7 +1499,7 @@ const DocuMindContent = () => {
               ) : translationResult ? (
                 <div className="space-y-6">
                   {/* Translated Short */}
-                  <Card className="p-6 space-y-3 border-l-4 border-l-brand-red dark:border-l-brand-redBright">
+                  <Card className="p-6 space-y-3 border-l-4 border-l-accent dark:border-l-accent-light">
                     <div className="flex items-center justify-between">
                       <h4 className="font-heading font-bold text-base text-light-heading dark:text-dark-heading">
                         {targetTranslationLang === 'gu' ? 'ટૂંકો સારાંશ (Short Summary)' : targetTranslationLang === 'hi' ? 'संक्षिप्त सारांश (Short Summary)' : 'Short Summary'}
@@ -1525,7 +1525,7 @@ const DocuMindContent = () => {
                             key={idx}
                             className="p-3 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border flex items-start gap-3"
                           >
-                            <span className="flex items-center justify-center w-5 h-5 rounded-md bg-brand-red/10 text-brand-red font-mono font-bold text-xs shrink-0 mt-0.5">
+                            <span className="flex items-center justify-center w-5 h-5 rounded-md bg-accent/10 text-accent font-mono font-bold text-xs shrink-0 mt-0.5">
                               {idx + 1}
                             </span>
                             <p className="text-xs sm:text-sm text-light-heading dark:text-dark-heading leading-indic indic-text">

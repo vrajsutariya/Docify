@@ -75,6 +75,25 @@ export const useMagicBentoGlow = (cardRef, enabled = true, spotlightRadius = 300
   }, [cardRef, enabled, spotlightRadius]);
 };
 
+export const useBentoClickRipples = (elementRef, enabled = true) => {
+  const [ripples, setRipples] = useState([]);
+
+  const triggerRipple = (e) => {
+    if (!enabled || !elementRef.current) return;
+    const rect = elementRef.current.getBoundingClientRect();
+    const id = Date.now() + Math.random();
+    setRipples((prev) => [
+      ...prev,
+      { id, x: e.clientX - rect.left, y: e.clientY - rect.top },
+    ]);
+    setTimeout(() => {
+      setRipples((prev) => prev.filter((r) => r.id !== id));
+    }, 550);
+  };
+
+  return { ripples, triggerRipple };
+};
+
 export const BentoSurfaceOverlays = ({
   enableBorderGlow = true,
   enableSpotlight = true,
@@ -108,12 +127,12 @@ export const BentoSurfaceOverlays = ({
     {ripples.map((r) => (
       <span
         key={r.id}
-        className="pointer-events-none absolute rounded-full bg-cyan-400/20 animate-ping z-10"
+        className="pointer-events-none absolute rounded-full bg-cyan-400/35 animate-ping z-30"
         style={{
-          left: r.x - 24,
-          top: r.y - 24,
-          width: 48,
-          height: 48,
+          left: r.x - 12,
+          top: r.y - 12,
+          width: 24,
+          height: 24,
         }}
       />
     ))}
@@ -160,42 +179,13 @@ export const Card = ({
   );
 
   const bentoOverlays = enableBento && (
-    <>
-      {enableBorderGlow && (
-        <div
-          className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300 z-20"
-          style={{
-            opacity: 'var(--bento-intensity, 0)',
-            padding: '1px',
-            background: `radial-gradient(${spotlightRadius}px circle at var(--bento-x, 50%) var(--bento-y, 50%), rgba(34, 211, 238, 0.42), transparent 65%)`,
-            WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-            WebkitMaskComposite: 'xor',
-            maskComposite: 'exclude',
-          }}
-        />
-      )}
-      {enableSpotlight && (
-        <div
-          className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300 z-10"
-          style={{
-            opacity: 'var(--bento-intensity, 0)',
-            background: `radial-gradient(${spotlightRadius}px circle at var(--bento-x, 50%) var(--bento-y, 50%), rgba(34, 211, 238, 0.08), transparent 70%)`,
-          }}
-        />
-      )}
-      {ripples.map((r) => (
-        <span
-          key={r.id}
-          className="pointer-events-none absolute rounded-full bg-cyan-400/20 animate-ping z-10"
-          style={{
-            left: r.x - 24,
-            top: r.y - 24,
-            width: 48,
-            height: 48,
-          }}
-        />
-      ))}
-    </>
+    <BentoSurfaceOverlays
+      enableBorderGlow={enableBorderGlow}
+      enableSpotlight={enableSpotlight}
+      spotlightRadius={spotlightRadius}
+      rounded="rounded-2xl"
+      ripples={ripples}
+    />
   );
 
   if (asMotion) {

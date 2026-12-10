@@ -349,32 +349,6 @@ export const Login = () => {
                   </>
                 )}
               </button>
-
-              {/* Divider */}
-              <div className="relative flex py-1 items-center">
-                <div className="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
-                <span className="flex-shrink mx-3 text-[10px] text-slate-400 dark:text-slate-500 uppercase font-mono tracking-wider">
-                  {t('auth.orDivider', 'Or explore first')}
-                </span>
-                <div className="flex-grow border-t border-slate-200 dark:border-slate-800"></div>
-              </div>
-
-              {/* Guest / Demo Access Button */}
-              <button
-                type="button"
-                onClick={handleGuestExplore}
-                disabled={isGuestSubmitting}
-                className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold border border-dashed border-cyan-500/40 hover:border-cyan-400 text-cyan-600 dark:text-cyan-300 bg-cyan-500/5 hover:bg-cyan-500/15 backdrop-blur-sm transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
-              >
-                {isGuestSubmitting ? (
-                  <span className="inline-block w-3.5 h-3.5 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
-                ) : (
-                  <>
-                    <Sparkles className="w-3.5 h-3.5 text-cyan-500 dark:text-cyan-400" />
-                    <span>{t('auth.guestButton', 'Explore as Guest (No Login Required)')}</span>
-                  </>
-                )}
-              </button>
             </form>
 
             {/* Switch to Register */}

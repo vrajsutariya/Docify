@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Settings,
@@ -29,9 +29,15 @@ import { authService } from '../services/authService';
 export const SettingsPage = () => {
   const { t, currentLanguage, setLanguage, languages } = useLanguage();
   const { isDark, toggleTheme, theme } = useTheme();
-  const { user, isGuest, userPlan, updateUser } = useAuth();
+  const { user, isGuest, userPlan, updateUser, refreshUser } = useAuth();
 
   const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'preferences' | 'storage' | 'security'
+
+  useEffect(() => {
+    if (activeTab === 'storage' && !isGuest) {
+      refreshUser();
+    }
+  }, [activeTab, isGuest, refreshUser]);
 
   // Profile Form State
   const [name, setName] = useState(user?.name || '');

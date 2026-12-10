@@ -110,12 +110,12 @@ export const MagicBentoCard = ({
       {ripples.map((r) => (
         <span
           key={r.id}
-          className="pointer-events-none absolute rounded-full bg-cyan-400/20 animate-ping z-10"
+          className="pointer-events-none absolute rounded-full bg-cyan-400/35 animate-ping z-30"
           style={{
-            left: r.x - 24,
-            top: r.y - 24,
-            width: 48,
-            height: 48,
+            left: r.x - 12,
+            top: r.y - 12,
+            width: 24,
+            height: 24,
           }}
         />
       ))}

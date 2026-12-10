@@ -188,6 +188,20 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem('docify_user', JSON.stringify(updatedUser));
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    try {
+      const savedToken = localStorage.getItem('docify_token');
+      if (!savedToken || savedToken.startsWith('guest_demo_token')) return null;
+      const res = await authService.getMe();
+      if (res?.data?.user) {
+        setUser(res.data.user);
+        localStorage.setItem('docify_user', JSON.stringify(res.data.user));
+        return res.data.user;
+      }
+    } catch {}
+    return null;
+  }, []);
+
   const isGuest =
     !!user &&
     (user.isGuest === true ||
@@ -236,6 +250,7 @@ export const AuthProvider = ({ children }) => {
         guestLogin,
         logout,
         updateUser,
+        refreshUser,
       }}
     >
       {children}

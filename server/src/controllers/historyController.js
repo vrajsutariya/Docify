@@ -1,10 +1,54 @@
+import fs from 'fs';
+import path from 'path';
+import mongoose from 'mongoose';
 import { History } from '../models/History.js';
 import { Document } from '../models/Document.js';
 import { Dataset } from '../models/Dataset.js';
+import { Summary } from '../models/Summary.js';
 import { Quiz } from '../models/Quiz.js';
 import { User } from '../models/User.js';
 import { logActivity } from '../services/loggerService.js';
 import { successResponse, errorResponse } from '../utils/responseWrapper.js';
+
+const syncUserStorageBytes = async (userId) => {
+  const [docs, datasets] = await Promise.all([
+    Document.find({ userId }).select('fileSize'),
+    Dataset.find({ userId }).select('fileSize'),
+  ]);
+  const totalBytes =
+    docs.reduce((sum, d) => sum + (d.fileSize || 0), 0) +
+    datasets.reduce((sum, ds) => sum + (ds.fileSize || 0), 0);
+  await User.findByIdAndUpdate(userId, { storageUsedBytes: totalBytes }).catch(() => {});
+  return totalBytes;
+};
+
+const removeUnderlyingItem = async (item) => {
+  if (!item?.itemId || !mongoose.Types.ObjectId.isValid(item.itemId)) return;
+  try {
+    if (item.itemType === 'document') {
+      const doc = await Document.findByIdAndDelete(item.itemId);
+      if (doc?.fileName) {
+        const filePath = path.resolve(process.cwd(), 'uploads', doc.fileName);
+        if (fs.existsSync(filePath)) {
+          await fs.promises.unlink(filePath).catch(() => {});
+        }
+      }
+      await Promise.all([
+        Summary.deleteMany({ documentId: item.itemId }).catch(() => {}),
+        Quiz.deleteMany({ documentId: item.itemId }).catch(() => {}),
+      ]);
+    } else if (item.itemType === 'dataset') {
+      const ds = await Dataset.findByIdAndDelete(item.itemId);
+      if (ds?.fullDataFilePath && fs.existsSync(ds.fullDataFilePath)) {
+        await fs.promises.unlink(ds.fullDataFilePath).catch(() => {});
+      }
+    } else if (item.itemType === 'quiz') {
+      await Quiz.findByIdAndDelete(item.itemId);
+    }
+  } catch (err) {
+    console.warn('[HistoryController] removeUnderlyingItem warning:', err?.message);
+  }
+};
 
 /**
  * @route   GET /api/history
@@ -29,67 +73,57 @@ export const getUserHistory = async (req, res, next) => {
       ];
     }
 
-    let total = await History.countDocuments(filter);
-    let items = await History.find(filter)
-      .sort({ updatedAt: -1, createdAt: -1 })
-      .skip((page - 1) * limit)
-      .limit(limit);
+    // Ensure any existing Documents or Datasets without a History record are synced
+    if (page === 1 && !search && (!module || module === 'all')) {
+      const existingItemIds = await History.find({ userId }).distinct('itemId');
+      const existingSet = new Set(existingItemIds.map((id) => id?.toString()));
 
-    // If history is empty, populate from existing user documents/datasets/quizzes for immediate value
-    if (items.length === 0 && page === 1 && !search && (!module || module === 'all')) {
-      const [docs, datasets, quizzes] = await Promise.all([
-        Document.find({ userId }).sort({ createdAt: -1 }).limit(5),
-        Dataset.find({ userId }).sort({ createdAt: -1 }).limit(5),
-        Quiz.find({ userId }).sort({ createdAt: -1 }).limit(5),
+      const [docs, datasets] = await Promise.all([
+        Document.find({ userId }).sort({ createdAt: -1 }),
+        Dataset.find({ userId }).sort({ createdAt: -1 }),
       ]);
 
-      const initialEntries = [];
-
+      const missingEntries = [];
       docs.forEach((doc) => {
-        initialEntries.push({
-          userId,
-          itemType: 'document',
-          itemId: doc._id,
-          title: doc.originalName || doc.title,
-          summary: `${doc.pageCount || 1} pages, ${(doc.fileSize / 1024).toFixed(1)} KB`,
-          action: 'Document Analysis & Abstract',
-          module: 'documind',
-          isFavorite: doc.isFavorite || false,
-        });
+        if (!existingSet.has(doc._id.toString())) {
+          missingEntries.push({
+            userId,
+            itemType: 'document',
+            itemId: doc._id,
+            title: doc.originalName || doc.title,
+            summary: `${doc.pageCount || 1} pages, ${((doc.fileSize || 0) / 1024).toFixed(1)} KB`,
+            action: 'Document Analysis & Abstract',
+            module: 'documind',
+            isFavorite: doc.isFavorite || false,
+          });
+        }
       });
 
       datasets.forEach((ds) => {
-        initialEntries.push({
-          userId,
-          itemType: 'dataset',
-          itemId: ds._id,
-          title: ds.originalName || ds.name,
-          summary: `${ds.rowCount || 0} rows, ${ds.columnCount || 0} columns`,
-          action: 'Data Profiling & Visualization',
-          module: 'datainsight',
-          isFavorite: ds.isFavorite || false,
-        });
+        if (!existingSet.has(ds._id.toString())) {
+          missingEntries.push({
+            userId,
+            itemType: 'dataset',
+            itemId: ds._id,
+            title: ds.originalName || ds.name,
+            summary: `${ds.rowCount || 0} rows, ${ds.columnCount || 0} columns`,
+            action: 'Data Profiling & Visualization',
+            module: 'datainsight',
+            isFavorite: ds.isFavorite || false,
+          });
+        }
       });
 
-      quizzes.forEach((q) => {
-        initialEntries.push({
-          userId,
-          itemType: 'quiz',
-          itemId: q._id,
-          title: q.title || 'Knowledge Assessment',
-          summary: `${q.questions?.length || 0} questions`,
-          action: 'Quiz Generated',
-          module: 'documind',
-          isFavorite: q.isFavorite || false,
-        });
-      });
-
-      if (initialEntries.length > 0) {
-        await History.insertMany(initialEntries);
-        total = await History.countDocuments(filter);
-        items = await History.find(filter).sort({ createdAt: -1 }).limit(limit);
+      if (missingEntries.length > 0) {
+        await History.insertMany(missingEntries);
       }
     }
+
+    const total = await History.countDocuments(filter);
+    const items = await History.find(filter)
+      .sort({ updatedAt: -1, createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
 
     return successResponse(
       res,
@@ -215,7 +249,10 @@ export const clearUserHistory = async (req, res, next) => {
       condition.isFavorite = { $ne: true };
     }
 
+    const toDelete = await History.find(condition);
+    await Promise.all(toDelete.map((item) => removeUnderlyingItem(item)));
     const result = await History.deleteMany(condition);
+    await syncUserStorageBytes(userId);
 
     await logActivity({
       userId,
@@ -249,6 +286,12 @@ export const deleteHistoryItem = async (req, res, next) => {
     if (!deleted) {
       return errorResponse(res, 'History item not found', 404);
     }
+
+    await removeUnderlyingItem(deleted);
+    if (deleted.itemId) {
+      await History.deleteMany({ userId, itemId: deleted.itemId });
+    }
+    await syncUserStorageBytes(userId);
 
     return successResponse(res, { id: deleted._id }, 'History item deleted');
   } catch (err) {

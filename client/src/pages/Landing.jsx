@@ -24,7 +24,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
-import { Card, useMagicBentoGlow, BentoSurfaceOverlays } from '../components/common/Card';
+import { Card, useMagicBentoGlow, useBentoClickRipples, BentoSurfaceOverlays } from '../components/common/Card';
 import { DocifyLogo } from '../components/common/DocifyLogo';
 import { AppLoader } from '../components/common/AppLoader';
 import { ParticleNetworkBackground } from '../components/common/ParticleNetworkBackground';
@@ -38,8 +38,12 @@ export const Landing = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const navGlassRef = useRef(null);
+  const workspaceMockRef = useRef(null);
 
   useMagicBentoGlow(navGlassRef, true, 300);
+  useMagicBentoGlow(workspaceMockRef, true, 300);
+  const { ripples: navRipples, triggerRipple: triggerNavRipple } = useBentoClickRipples(navGlassRef, true);
+  const { ripples: mockRipples, triggerRipple: triggerMockRipple } = useBentoClickRipples(workspaceMockRef, true);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -192,27 +196,29 @@ export const Landing = () => {
         message="Preparing your workspace"
       />
       {/* 1. Floating Transparent Glass Navigation Bar */}
-      <header className="fixed top-3 sm:top-4 inset-x-0 z-50 px-3 sm:px-6 lg:px-8 pointer-events-none">
+      <header className="fixed top-4 inset-x-0 z-50 px-4 sm:px-8 pointer-events-none">
         <div
           ref={navGlassRef}
-          className={`relative overflow-hidden pointer-events-auto max-w-7xl mx-auto px-4 sm:px-6 h-16 rounded-2xl border backdrop-blur-[20px] transition-all duration-300 flex items-center justify-between gap-4 ${
+          onClick={triggerNavRipple}
+          className={`pointer-events-auto relative overflow-hidden max-w-7xl mx-auto p-1.5 pl-3.5 pr-1.5 rounded-full border backdrop-blur-[20px] transition-all duration-300 flex items-center justify-between gap-2 ${
             scrolled
-              ? 'bg-white/75 dark:bg-white/[0.06] border-light-border/80 dark:border-white/15 shadow-[0_10px_36px_rgba(6,182,212,0.16)]'
-              : 'bg-white/60 dark:bg-white/[0.04] border-light-border/60 dark:border-white/10 shadow-[0_8px_32px_rgba(6,182,212,0.10)]'
+              ? 'bg-white/80 dark:bg-white/[0.06] border-light-border/80 dark:border-white/15 shadow-[0_8px_30px_rgba(6,182,212,0.14)]'
+              : 'bg-white/65 dark:bg-white/[0.04] border-light-border/60 dark:border-white/10 shadow-[0_6px_24px_rgba(6,182,212,0.08)]'
           }`}
         >
-          <BentoSurfaceOverlays rounded="rounded-2xl" />
+          <BentoSurfaceOverlays rounded="rounded-full" ripples={navRipples} />
+
           {/* Left: Brand Logo */}
-          <Link to="/" className="flex items-center gap-2.5 group shrink-0">
+          <Link to="/" className="relative z-20 flex items-center gap-2 group shrink-0">
             <DocifyLogo
-              size="md"
+              size="sm"
               variant="icon"
               animated={true}
               withGlow={true}
               className="group-hover:scale-110 transition-transform duration-300"
             />
             <div className="flex items-center gap-1.5">
-              <span className="font-heading font-extrabold text-xl tracking-tight text-light-heading dark:text-dark-heading">
+              <span className="font-heading font-extrabold text-lg sm:text-xl tracking-tight text-light-heading dark:text-dark-heading">
                 Doc<span className="bg-gradient-to-r from-cyan-400 to-teal-300 bg-clip-text text-transparent">ify</span>
               </span>
               <span className="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/25">
@@ -221,8 +227,8 @@ export const Landing = () => {
             </div>
           </Link>
 
-          {/* Center: Navigation Links inside the single glass navbar */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2">
+          {/* Center: Navigation Links */}
+          <nav className="relative z-20 hidden md:flex items-center gap-1">
             {navLinks.map((item) => {
               const isActive = activeNav === item.href;
               return (
@@ -230,9 +236,9 @@ export const Landing = () => {
                   key={item.href}
                   href={item.href}
                   onClick={() => setActiveNav(item.href)}
-                  className={`relative px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 whitespace-nowrap ${
+                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 whitespace-nowrap ${
                     isActive
-                      ? 'text-accent-dark dark:text-cyan-300 bg-accent/10 dark:bg-white/10'
+                      ? 'bg-black/10 dark:bg-white/15 text-light-heading dark:text-white shadow-xs'
                       : 'text-light-body dark:text-slate-300 hover:text-light-heading dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
@@ -243,16 +249,16 @@ export const Landing = () => {
           </nav>
 
           {/* Right: CTA Button + Mobile Hamburger */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="relative z-20 flex items-center gap-1.5 shrink-0">
             {isAuthenticated && !isGuest ? (
               <Link to="/dashboard">
-                <Button variant="primary" size="sm" rightIcon={ArrowRight}>
+                <Button variant="primary" size="sm" rightIcon={ArrowRight} className="rounded-full px-4">
                   {t('app.ctaDashboard', 'Open Dashboard')}
                 </Button>
               </Link>
             ) : (
               <Link to="/register">
-                <Button variant="primary" size="sm" rightIcon={ArrowRight}>
+                <Button variant="primary" size="sm" rightIcon={ArrowRight} className="rounded-full px-4">
                   {t('auth.register', 'Register')}
                 </Button>
               </Link>
@@ -262,7 +268,7 @@ export const Landing = () => {
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
-              className="md:hidden p-2 rounded-xl border border-light-border/60 dark:border-white/10 bg-white/40 dark:bg-white/5 text-light-heading dark:text-white hover:border-accent transition-colors"
+              className="md:hidden p-1.5 rounded-full border border-light-border/60 dark:border-white/10 bg-white/40 dark:bg-white/5 text-light-heading dark:text-white hover:border-accent transition-colors"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -384,13 +390,16 @@ export const Landing = () => {
 
           {/* Interactive UI Preview Mockup */}
           <motion.div
+            ref={workspaceMockRef}
+            onClick={triggerMockRipple}
             initial={{ opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4, duration: 0.6, ease: 'easeOut' }}
-            className="mt-12 sm:mt-16 max-w-5xl mx-auto rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-3 sm:p-5 shadow-2xl overflow-hidden"
+            className="relative mt-12 sm:mt-16 max-w-5xl mx-auto rounded-2xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-3 sm:p-5 shadow-2xl overflow-hidden"
           >
+            <BentoSurfaceOverlays rounded="rounded-2xl" ripples={mockRipples} />
             {/* Mock Header */}
-            <div className="flex items-center justify-between pb-3 mb-4 border-b border-light-border dark:border-dark-border px-2">
+            <div className="relative z-10 flex items-center justify-between pb-3 mb-4 border-b border-light-border dark:border-dark-border px-2">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-status-error/80" />
                 <span className="w-3 h-3 rounded-full bg-status-warning/80" />
@@ -407,9 +416,9 @@ export const Landing = () => {
             </div>
 
             {/* Mock Content Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-3 gap-4 text-left">
               {/* Pillar 1 Preview */}
-              <div className="p-4 rounded-xl bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border space-y-2.5">
+              <Card hoverable className="p-4 rounded-xl bg-light-bg dark:bg-dark-bg space-y-2.5 shadow-none">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 font-semibold text-xs text-light-heading dark:text-dark-heading">
                     <FileText className="w-4 h-4 text-accent-dark dark:text-accent-light" />
@@ -424,10 +433,10 @@ export const Landing = () => {
                   <span className="w-2 h-2 rounded-full bg-status-success" />
                   <span>3 Citations Verified</span>
                 </div>
-              </div>
+              </Card>
 
               {/* Pillar 2 Preview */}
-              <div className="p-4 rounded-xl bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border space-y-2.5">
+              <Card hoverable className="p-4 rounded-xl bg-light-bg dark:bg-dark-bg space-y-2.5 shadow-none">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 font-semibold text-xs text-light-heading dark:text-dark-heading">
                     <BarChart3 className="w-4 h-4 text-accent-dark dark:text-accent-light" />
@@ -445,10 +454,10 @@ export const Landing = () => {
                 <p className="text-[11px] text-light-body dark:text-dark-body truncate">
                   Auto-recommended: Quarterly Growth Trend
                 </p>
-              </div>
+              </Card>
 
               {/* Pillar 3 Preview */}
-              <div className="p-4 rounded-xl bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border space-y-2.5">
+              <Card hoverable className="p-4 rounded-xl bg-light-bg dark:bg-dark-bg space-y-2.5 shadow-none">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 font-semibold text-xs text-light-heading dark:text-dark-heading">
                     <Wrench className="w-4 h-4 text-accent-dark dark:text-accent-light" />
@@ -466,7 +475,7 @@ export const Landing = () => {
                     <span className="font-mono text-accent-dark dark:text-accent-light">EN • GU • HI</span>
                   </div>
                 </div>
-              </div>
+              </Card>
             </div>
           </motion.div>
         </div>
@@ -561,9 +570,10 @@ export const Landing = () => {
             {steps.map((st, i) => {
               const Icon = st.icon;
               return (
-                <div
+                <Card
                   key={st.step}
-                  className="p-6 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border shadow-soft relative flex flex-col justify-between space-y-4"
+                  hoverable
+                  className="p-6 flex flex-col justify-between space-y-4"
                 >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -581,7 +591,7 @@ export const Landing = () => {
                       {st.desc}
                     </p>
                   </div>
-                </div>
+                </Card>
               );
             })}
           </div>
@@ -651,7 +661,7 @@ export const Landing = () => {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* English Card */}
-            <div className="p-6 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border space-y-3">
+            <Card hoverable className="p-6 space-y-3 hover:border-accent dark:hover:border-accent-light">
               <div className="flex items-center justify-between">
                 <span className="font-heading font-bold text-base text-light-heading dark:text-dark-heading">English (EN)</span>
                 <span className="text-xs font-mono px-2 py-0.5 rounded bg-accent/10 text-accent-dark dark:text-accent-light font-bold">Standard</span>
@@ -659,10 +669,10 @@ export const Landing = () => {
               <p className="text-xs text-light-body dark:text-dark-body leading-relaxed">
                 "Instant document extraction, formula transparency, and high-accuracy PDF manipulation across 30+ precision utilities."
               </p>
-            </div>
+            </Card>
 
             {/* Gujarati Card */}
-            <div className="p-6 rounded-2xl bg-light-surface dark:bg-dark-surface border border-accent/40 dark:border-accent-light/40 space-y-3 shadow-md">
+            <Card hoverable className="p-6 space-y-3 hover:border-accent dark:hover:border-accent-light">
               <div className="flex items-center justify-between">
                 <span className="font-heading font-bold text-base text-accent-dark dark:text-accent-light">ગુજરાતી (GU)</span>
                 <span className="text-xs font-mono px-2 py-0.5 rounded bg-accent text-white dark:bg-accent-light dark:text-black font-bold">સંપૂર્ણ સમર્થન</span>
@@ -670,10 +680,10 @@ export const Landing = () => {
               <p className="text-xs text-light-body dark:text-dark-body leading-relaxed font-sans">
                 "દસ્તાવેજમાંથી કુદરતી ભાષા પ્રશ્નોત્તરી, OCR સ્કેનિંગ, સ્વચાલિત ક્વિઝ અને સંપૂર્ણ સુરક્ષિત પ્રક્રિયા ગુજરાતીમાં ઉપલબ્ધ છે."
               </p>
-            </div>
+            </Card>
 
             {/* Hindi Card */}
-            <div className="p-6 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border space-y-3">
+            <Card hoverable className="p-6 space-y-3 hover:border-accent dark:hover:border-accent-light">
               <div className="flex items-center justify-between">
                 <span className="font-heading font-bold text-base text-light-heading dark:text-dark-heading">हिन्दी (HI)</span>
                 <span className="text-xs font-mono px-2 py-0.5 rounded bg-accent/10 text-accent-dark dark:text-accent-light font-bold">पूर्ण समर्थन</span>
@@ -681,7 +691,7 @@ export const Landing = () => {
               <p className="text-xs text-light-body dark:text-dark-body leading-relaxed font-sans">
                 "AI-संचालित दस्तावेज़ विश्लेषण, स्वचालित चार्ट सिफारिशें और बहुभाषी सारांश अब हिंदी में सीधे उपलब्ध हैं।"
               </p>
-            </div>
+            </Card>
           </div>
         </div>
       </section>

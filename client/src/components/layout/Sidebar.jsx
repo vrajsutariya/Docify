@@ -21,7 +21,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { DocifyLogo } from '../common/DocifyLogo';
 import { UpgradePlanModal } from '../common/UpgradePlanModal';
-import { useMagicBentoGlow, BentoSurfaceOverlays } from '../common/Card';
+import { useMagicBentoGlow, useBentoClickRipples, BentoSurfaceOverlays } from '../common/Card';
 import { cn } from '../../utils/cn';
 
 export const Sidebar = ({
@@ -37,6 +37,7 @@ export const Sidebar = ({
   const asideRef = useRef(null);
 
   useMagicBentoGlow(asideRef, true, 300);
+  const { ripples: asideRipples, triggerRipple: triggerAsideRipple } = useBentoClickRipples(asideRef, true);
 
   // Close mobile drawer on Escape key
   useEffect(() => {
@@ -265,12 +266,13 @@ export const Sidebar = ({
       {/* 1. Desktop Sticky Sidebar directly under header */}
       <aside
         ref={asideRef}
+        onClick={triggerAsideRipple}
         className={cn(
           'hidden lg:flex lg:flex-col shrink-0 border-r border-light-border dark:border-dark-border bg-white dark:bg-black p-3 transition-all duration-300 z-30 select-none sticky top-16 h-[calc(100dvh-64px)] min-h-0 overflow-hidden',
           collapsed ? 'w-20' : 'w-64'
         )}
       >
-        <BentoSurfaceOverlays rounded="rounded-none" />
+        <BentoSurfaceOverlays rounded="rounded-none" ripples={asideRipples} />
         <div className="relative z-20 flex-1 min-h-0">
           {navContent(false)}
         </div>

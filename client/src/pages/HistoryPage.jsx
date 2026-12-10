@@ -27,6 +27,7 @@ import { historyService } from '../services/historyService';
 
 const HistoryContent = () => {
   const { t } = useLanguage();
+  const { refreshUser } = useAuth();
   const navigate = useNavigate();
 
   const [items, setItems] = useState([]);
@@ -88,6 +89,7 @@ const HistoryContent = () => {
       await historyService.deleteHistoryItem(itemId);
       setItems((prev) => prev.filter((it) => it._id !== itemId));
       setPagination((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
+      refreshUser();
       setSuccessMsg('History item deleted.');
       setTimeout(() => setSuccessMsg(null), 2500);
     } catch (err) {
@@ -103,6 +105,7 @@ const HistoryContent = () => {
       setTimeout(() => setSuccessMsg(null), 3000);
       setClearModalOpen(false);
       fetchHistory(1);
+      refreshUser();
     } catch (err) {
       setError(err?.message || 'Failed to clear history.');
     } finally {

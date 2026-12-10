@@ -23,6 +23,7 @@ import {
   deleteDocument,
   formatBytes,
 } from '../services/documentService';
+import { getUserDatasets } from '../services/dataService';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
@@ -33,7 +34,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../context/LanguageContext';
 
 export const Dashboard = () => {
-  const { user, isGuest } = useAuth();
+  const { user, isGuest, refreshUser } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -46,6 +47,7 @@ export const Dashboard = () => {
 
   const [documents, setDocuments] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
+  const [datasetCount, setDatasetCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -62,6 +64,7 @@ export const Dashboard = () => {
     if (isGuest) {
       setDocuments([]);
       setTotalCount(0);
+      setDatasetCount(0);
       setLoading(false);
       setRefreshing(false);
       if (loaderTimeoutRef.current) {
@@ -77,18 +80,27 @@ export const Dashboard = () => {
 
     try {
       setRefreshing(true);
-      const res = await getUserDocuments({
-        page: 1,
-        limit: 20,
-        search: searchQuery,
-        fileType: selectedType !== 'all' ? selectedType : undefined,
-      });
+      const [docsRes, datasetsRes] = await Promise.allSettled([
+        getUserDocuments({
+          page: 1,
+          limit: 20,
+          search: searchQuery,
+          fileType: selectedType !== 'all' ? selectedType : undefined,
+        }),
+        getUserDatasets(),
+      ]);
 
-      const docs = res?.data?.documents || [];
-      const total = res?.data?.total || docs.length;
+      if (docsRes.status === 'fulfilled') {
+        const docs = docsRes.value?.data?.documents || [];
+        const total = docsRes.value?.data?.total || docs.length;
+        setDocuments(docs);
+        setTotalCount(total);
+      }
 
-      setDocuments(docs);
-      setTotalCount(total);
+      if (datasetsRes.status === 'fulfilled') {
+        const dsList = datasetsRes.value?.data || [];
+        setDatasetCount(Array.isArray(dsList) ? dsList.length : 0);
+      }
     } catch (err) {
       console.error('Error fetching documents:', err);
     } finally {
@@ -118,18 +130,22 @@ export const Dashboard = () => {
 
   useEffect(() => {
     fetchDocuments();
-  }, [fetchDocuments]);
+    if (!isGuest) {
+      refreshUser();
+    }
+  }, [fetchDocuments, isGuest, refreshUser]);
 
-  const handleUploadSuccess = (newDoc) => {
+  const handleUploadSuccess = async (newDoc) => {
     setNotification({
       type: 'success',
       message: `"${newDoc.originalName}" uploaded and indexed successfully!`,
     });
-    if (isGuest) {
-      setDocuments((prev) => [newDoc, ...prev]);
+    if (newDoc?._id) {
+      setDocuments((prev) => [newDoc, ...prev.filter((d) => d._id !== newDoc._id)]);
       setTotalCount((c) => c + 1);
-    } else {
-      fetchDocuments();
+    }
+    if (!isGuest) {
+      await Promise.all([fetchDocuments(), refreshUser()]);
     }
     setTimeout(() => setNotification(null), 6000);
   };
@@ -144,6 +160,7 @@ export const Dashboard = () => {
         setTotalCount((c) => Math.max(0, c - 1));
       } else {
         fetchDocuments();
+        refreshUser();
       }
       setDocToDelete(null);
     } catch (err) {
@@ -157,8 +174,12 @@ export const Dashboard = () => {
     navigate(`/documind?docId=${docId}`);
   };
 
-  // Metrics calculation
-  const totalStorage = documents.reduce((acc, d) => acc + (d.fileSize || 0), 0);
+  // Metrics calculation (DocuMind + DataInsight)
+  const localDocStorage = documents.reduce((acc, d) => acc + (d.fileSize || 0), 0);
+  const totalStorage = !isGuest && typeof user?.storageUsedBytes === 'number'
+    ? user.storageUsedBytes
+    : localDocStorage;
+  const combinedDocCount = isGuest ? totalCount : totalCount + datasetCount;
   const ocrCount = documents.filter((d) => d.ocrProcessed).length;
 
   return (
@@ -186,23 +207,23 @@ export const Dashboard = () => {
 
         {/* Quick Stats Pills */}
         <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-          <Card className="px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs shadow-none">
+          <Card hoverable className="px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs shadow-none">
             <BookOpen className="w-4 h-4 text-accent-dark dark:text-accent-light" />
             <div>
               <p className="text-[10px] text-light-body dark:text-dark-body">Documents</p>
-              <p className="font-mono font-bold text-light-heading dark:text-dark-heading">{totalCount}</p>
+              <p className="font-mono font-bold text-light-heading dark:text-dark-heading">{combinedDocCount}</p>
             </div>
           </Card>
 
-          <Card className="px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs shadow-none">
-            <Sparkles className="w-4 h-4 text-brand-orange" />
+          <Card hoverable className="px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs shadow-none">
+            <Sparkles className="w-4 h-4 text-accent-dark dark:text-accent-light" />
             <div>
               <p className="text-[10px] text-light-body dark:text-dark-body">OCR Extracted</p>
               <p className="font-mono font-bold text-light-heading dark:text-dark-heading">{ocrCount}</p>
             </div>
           </Card>
 
-          <Card className="px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs shadow-none">
+          <Card hoverable className="px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs shadow-none">
             <HardDrive className="w-4 h-4 text-emerald-500" />
             <div>
               <p className="text-[10px] text-light-body dark:text-dark-body">Storage Used</p>
@@ -345,13 +366,15 @@ export const Dashboard = () => {
               const isReady = Boolean(doc.extractedText && doc.extractedText.length > 0);
 
               return (
-                <motion.div
+                <Card
                   key={doc._id}
+                  hoverable
+                  asMotion
                   layout
                   initial={{ opacity: 0, y: 8 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95 }}
-                  className="group p-4 sm:p-5 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border hover:border-brand-red dark:hover:border-brand-redBright hover:shadow-soft dark:hover:shadow-soft-dark transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer"
+                  className="group p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
                   onClick={() => handleOpenDocuMind(doc._id)}
                 >
                   {/* Left: Icon & Info */}
@@ -362,7 +385,7 @@ export const Dashboard = () => {
 
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-heading font-semibold text-sm sm:text-base text-light-heading dark:text-dark-heading truncate max-w-xs sm:max-w-md group-hover:text-brand-red dark:group-hover:text-brand-redBright transition-colors">
+                        <span className="font-heading font-semibold text-sm sm:text-base text-light-heading dark:text-dark-heading truncate max-w-xs sm:max-w-md group-hover:text-accent-dark dark:group-hover:text-accent-light transition-colors">
                           {doc.originalName}
                         </span>
 
@@ -448,7 +471,7 @@ export const Dashboard = () => {
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
-                </motion.div>
+                </Card>
               );
             })}
           </div>

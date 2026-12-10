@@ -25,7 +25,7 @@ export const getFileIcon = (fileName = '', mimeType = '') => {
   const ext = fileName.split('.').pop()?.toLowerCase();
 
   if (ext === 'pdf' || mimeType.includes('pdf')) {
-    return { icon: FileText, color: 'text-red-500', bg: 'bg-red-500/10 dark:bg-red-500/20', label: 'PDF' };
+    return { icon: FileText, color: 'text-accent-dark dark:text-accent-light', bg: 'bg-accent/10 dark:bg-accent/20', label: 'PDF' };
   }
   if (['docx', 'doc'].includes(ext) || mimeType.includes('word')) {
     return { icon: FileText, color: 'text-blue-500', bg: 'bg-blue-500/10 dark:bg-blue-500/20', label: 'DOCX' };

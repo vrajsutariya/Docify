@@ -23,7 +23,7 @@ import { useNotifications } from '../../context/NotificationContext';
 import { Dropdown } from '../common/Dropdown';
 import { DocifyLogo } from '../common/DocifyLogo';
 import { AppLoader } from '../common/AppLoader';
-import { useMagicBentoGlow, BentoSurfaceOverlays } from '../common/Card';
+import { useMagicBentoGlow, useBentoClickRipples, BentoSurfaceOverlays } from '../common/Card';
 
 export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
   const { isDark, toggleTheme } = useTheme();
@@ -39,6 +39,7 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
   const navigate = useNavigate();
 
   useMagicBentoGlow(headerRef, true, 300);
+  const { ripples: headerRipples, triggerRipple: triggerHeaderRipple } = useBentoClickRipples(headerRef, true);
 
   useEffect(() => {
     return () => {
@@ -113,9 +114,12 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
       />
       <header
         ref={headerRef}
+        onClick={triggerHeaderRipple}
         className="sticky top-0 z-40 shrink-0 w-full h-14 lg:h-16 border-b border-light-border dark:border-dark-border bg-white/80 dark:bg-black/80 backdrop-blur-md transition-colors duration-200"
       >
-      <BentoSurfaceOverlays rounded="rounded-none" />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <BentoSurfaceOverlays rounded="rounded-none" ripples={headerRipples} />
+      </div>
       <div className="relative z-20 w-full px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-4">
         {/* Left: Mobile Menu Toggle & Brand Logo */}
         <div className="flex items-center gap-3">

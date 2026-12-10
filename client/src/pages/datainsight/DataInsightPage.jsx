@@ -52,6 +52,7 @@ import Papa from 'papaparse';
 
 const DataInsightContent = () => {
   const { t } = useLanguage();
+  const { refreshUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const datasetIdParam = searchParams.get('id');
   const tabParam = searchParams.get('tab');
@@ -211,6 +212,7 @@ const DataInsightContent = () => {
       const newDataset = res?.data;
       setShowImportModal(false);
       await fetchUserDatasets();
+      refreshUser();
       if (newDataset?._id) {
         setSearchParams({ id: newDataset._id, tab: 'overview' });
       }
@@ -236,6 +238,7 @@ const DataInsightContent = () => {
       setShowImportModal(false);
       setSheetUrl('');
       await fetchUserDatasets();
+      refreshUser();
       if (newDataset?._id) {
         setSearchParams({ id: newDataset._id, tab: 'overview' });
       }
@@ -370,7 +373,7 @@ const DataInsightContent = () => {
                   onClick={() => handleTabChange(tab.id)}
                   className={`flex items-center gap-2 px-4 py-3 border-b-2 font-heading text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
                     isActive
-                      ? 'border-brand-red text-brand-red dark:border-brand-redBright dark:text-brand-redBright'
+                      ? 'border-accent text-accent-dark dark:border-accent-light dark:text-accent-light'
                       : 'border-transparent text-light-body dark:text-dark-body hover:text-light-heading dark:hover:text-dark-heading hover:border-light-border dark:hover:border-dark-border'
                   }`}
                 >
@@ -419,7 +422,7 @@ const DataInsightContent = () => {
               {/* Automated Smart Charts Grid */}
               <div className="space-y-3">
                 <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-brand-orange" />
+                  <Sparkles className="w-4 h-4 text-accent-dark dark:text-accent-light" />
                   <h3 className="font-heading font-bold text-sm uppercase tracking-wider text-light-heading dark:text-dark-heading">
                     Automated Visual Charts (SRS Item 1)
                   </h3>
@@ -510,7 +513,7 @@ const DataInsightContent = () => {
                       disabled={loadingReport}
                       className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
                         reportLang === l.code
-                          ? 'bg-brand-red text-white shadow-xs'
+                          ? 'bg-accent text-black shadow-xs'
                           : 'text-light-body dark:text-dark-body hover:bg-light-border/40 dark:hover:bg-dark-border/40'
                       }`}
                     >
@@ -549,14 +552,14 @@ const DataInsightContent = () => {
                     onClick={() => handleLoadReport(reportLang)}
                     disabled={loadingReport}
                   >
-                    <RefreshCw className={`w-4 h-4 ${loadingReport ? 'animate-spin text-brand-orange' : ''}`} />
+                    <RefreshCw className={`w-4 h-4 ${loadingReport ? 'animate-spin text-accent-dark dark:text-accent-light' : ''}`} />
                   </Button>
                 </div>
               </div>
 
               {loadingReport && (
                 <Card className="p-12 text-center space-y-4">
-                  <div className="w-10 h-10 rounded-full border-4 border-brand-orange border-t-transparent animate-spin mx-auto" />
+                  <div className="w-10 h-10 rounded-full border-4 border-accent border-t-transparent animate-spin mx-auto" />
                   <h4 className="font-heading font-bold text-base text-light-heading dark:text-dark-heading">
                     Synthesizing Executive BI Report...
                   </h4>
@@ -579,7 +582,7 @@ const DataInsightContent = () => {
       ) : (
         /* Empty State */
         <Card className="p-16 text-center space-y-5 max-w-xl mx-auto border-dashed">
-          <FileSpreadsheet className="w-16 h-16 text-brand-orange mx-auto opacity-70" />
+          <FileSpreadsheet className="w-16 h-16 text-accent-dark dark:text-accent-light mx-auto opacity-70" />
           <div className="space-y-1">
             <h3 className="font-heading font-bold text-lg text-light-heading dark:text-dark-heading">
               No Dataset Selected
@@ -631,7 +634,7 @@ const DataInsightContent = () => {
                 onClick={() => setImportMode('file')}
                 className={`py-2 rounded-lg transition-all ${
                   importMode === 'file'
-                    ? 'bg-brand-red text-white shadow-xs'
+                    ? 'bg-accent text-black shadow-xs'
                     : 'text-light-body hover:text-light-heading'
                 }`}
               >
@@ -642,7 +645,7 @@ const DataInsightContent = () => {
                 onClick={() => setImportMode('url')}
                 className={`py-2 rounded-lg transition-all ${
                   importMode === 'url'
-                    ? 'bg-brand-red text-white shadow-xs'
+                    ? 'bg-accent text-black shadow-xs'
                     : 'text-light-body hover:text-light-heading'
                 }`}
               >

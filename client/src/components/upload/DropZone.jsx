@@ -210,10 +210,10 @@ export const DropZone = ({
         whileTap={{ scale: isUploading ? 1 : 0.995 }}
         className={`relative overflow-hidden cursor-pointer rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-all duration-300 ${
           isDragActive
-            ? 'border-brand-red dark:border-brand-redBright bg-brand-red/5 dark:bg-brand-red/10 shadow-glow-red animate-pulse-glow'
+            ? 'border-accent dark:border-accent-light bg-accent/5 dark:bg-accent/10 shadow-glow-cyan animate-pulse-glow'
             : isDragReject
             ? 'border-status-error bg-status-error/10'
-            : 'border-light-border dark:border-dark-border hover:border-brand-red dark:hover:border-brand-redBright bg-light-surface/40 dark:bg-dark-surface/40 hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:shadow-glow-red'
+            : 'border-accent/40 dark:border-accent-light/35 hover:border-accent dark:hover:border-accent-light bg-light-surface/40 dark:bg-dark-surface/40 hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:shadow-glow-cyan'
         } ${isUploading ? 'pointer-events-none opacity-80' : ''}`}
       >
         <BentoSurfaceOverlays rounded="rounded-2xl" />
@@ -230,8 +230,8 @@ export const DropZone = ({
             transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
             className={`p-4 sm:p-5 rounded-2xl ${
               isDragActive
-                ? 'bg-gradient-to-tr from-brand-red to-brand-orange text-white shadow-glow-red'
-                : 'bg-light-surface dark:bg-dark-surface text-brand-red dark:text-brand-redBright border border-light-border dark:border-dark-border group-hover:scale-105'
+                ? 'bg-gradient-to-tr from-cyan-500 to-teal-400 text-black shadow-glow-cyan'
+                : 'bg-light-surface dark:bg-dark-surface text-accent-dark dark:text-accent-light border border-light-border dark:border-dark-border group-hover:scale-105'
             }`}
           >
             <UploadCloud className="w-10 h-10 sm:w-12 sm:h-12" />
@@ -244,7 +244,7 @@ export const DropZone = ({
                 : 'Drag & Drop your document here, or click to browse'}
             </h3>
             <p className="text-xs sm:text-sm text-light-body dark:text-dark-body">
-              Supports digital PDFs, Word docs, scanned images with Gujarati/Hindi OCR, and data sheets up to <strong className="text-brand-red dark:text-brand-redBright font-semibold">{limits.maxFileMb} MB</strong>
+              Supports digital PDFs, Word docs, scanned images with Gujarati/Hindi OCR, and data sheets up to <strong className="text-accent-dark dark:text-accent-light font-semibold">{limits.maxFileMb} MB</strong>
             </p>
           </div>
 
@@ -255,9 +255,9 @@ export const DropZone = ({
               return (
                 <span
                   key={pill.label}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-light-body dark:text-dark-body hover:border-brand-red dark:hover:border-brand-redBright transition-colors"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-mono font-medium bg-light-bg dark:bg-dark-bg border border-light-border dark:border-dark-border text-light-body dark:text-dark-body hover:border-accent dark:hover:border-accent-light transition-colors"
                 >
-                  <Icon className="w-3 h-3 text-brand-red dark:text-brand-orangeBright" />
+                  <Icon className="w-3 h-3 text-accent-dark dark:text-accent-light" />
                   {pill.label}
                 </span>
               );

@@ -3,6 +3,9 @@ import fs from 'fs';
 import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
 import { Dataset } from '../models/Dataset.js';
+import { Document } from '../models/Document.js';
+import { History } from '../models/History.js';
+import { User } from '../models/User.js';
 import {
   parseFileToRows,
   profileData,
@@ -148,6 +151,15 @@ export const uploadDataset = async (req, res) => {
     });
 
     if (userId) {
+      const [docs, datasets] = await Promise.all([
+        Document.find({ userId }).select('fileSize'),
+        Dataset.find({ userId }).select('fileSize'),
+      ]);
+      const totalBytes =
+        docs.reduce((sum, d) => sum + (d.fileSize || 0), 0) +
+        datasets.reduce((sum, ds) => sum + (ds.fileSize || 0), 0);
+      await User.findByIdAndUpdate(userId, { storageUsedBytes: totalBytes }).catch(() => {});
+
       await logActivity({
         userId,
         userEmail: req.user?.email,
@@ -459,7 +471,21 @@ export const deleteDataset = async (req, res) => {
       } catch (_) {}
     }
 
-    await Dataset.findByIdAndDelete(id);
+    await Promise.all([
+      Dataset.findByIdAndDelete(id),
+      History.deleteMany({ itemId: id }),
+    ]);
+
+    if (dataset.userId) {
+      const [docs, datasets] = await Promise.all([
+        Document.find({ userId: dataset.userId }).select('fileSize'),
+        Dataset.find({ userId: dataset.userId }).select('fileSize'),
+      ]);
+      const totalBytes =
+        docs.reduce((sum, d) => sum + (d.fileSize || 0), 0) +
+        datasets.reduce((sum, ds) => sum + (ds.fileSize || 0), 0);
+      await User.findByIdAndUpdate(dataset.userId, { storageUsedBytes: totalBytes }).catch(() => {});
+    }
 
     return successResponse(res, null, 'Dataset deleted successfully');
   } catch (error) {
