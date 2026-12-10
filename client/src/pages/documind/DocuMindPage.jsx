@@ -541,7 +541,7 @@ const DocuMindContent = () => {
   }, []);
 
   return (
-    <div className="space-y-8 max-w-7xl mx-auto py-4">
+    <div className="space-y-6 max-w-7xl mx-auto pt-0 pb-4">
       {/* Top Bar: Navigation & Document Switcher */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-light-border dark:border-dark-border pb-6">
         <div className="space-y-1">

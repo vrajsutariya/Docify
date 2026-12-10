@@ -99,7 +99,7 @@ export const AppLayout = () => {
   };
 
   return (
-    <div className="relative min-h-screen bg-light-bg dark:bg-dark-bg text-light-body dark:text-dark-body flex flex-col font-sans transition-colors duration-200">
+    <div className="relative h-dvh overflow-hidden bg-light-bg dark:bg-dark-bg text-light-body dark:text-dark-body flex flex-col font-sans transition-colors duration-200">
       <ParticleNetworkBackground />
       {/* Top Navigation */}
       <Navbar
@@ -108,7 +108,7 @@ export const AppLayout = () => {
       />
 
       {/* Main Container with Sidebar + Content */}
-      <div className="relative z-10 flex-1 flex w-full">
+      <div className="relative z-10 flex-1 min-h-0 flex w-full">
         <Sidebar
           collapsed={sidebarCollapsed}
           onToggleCollapse={handleToggleSidebar}
@@ -117,7 +117,7 @@ export const AppLayout = () => {
         />
 
         {/* Scrollable Main Workspace View */}
-        <main className="flex-1 min-w-0 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col justify-between">
+        <main className="flex-1 min-w-0 h-[calc(100dvh-56px)] lg:h-[calc(100dvh-64px)] overflow-y-auto scroll-pt-4 [scrollbar-gutter:stable] px-4 sm:px-6 lg:px-8 pt-3 pb-6 sm:pt-4 flex flex-col justify-between">
           <div className="max-w-7xl mx-auto w-full flex-1">
             <Outlet />
           </div>

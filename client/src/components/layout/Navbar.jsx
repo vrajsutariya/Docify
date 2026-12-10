@@ -23,6 +23,7 @@ import { useNotifications } from '../../context/NotificationContext';
 import { Dropdown } from '../common/Dropdown';
 import { DocifyLogo } from '../common/DocifyLogo';
 import { AppLoader } from '../common/AppLoader';
+import { useMagicBentoGlow, BentoSurfaceOverlays } from '../common/Card';
 
 export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
   const { isDark, toggleTheme } = useTheme();
@@ -33,8 +34,11 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const notifRef = useRef(null);
   const logoutTimerRef = useRef(null);
+  const headerRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
+
+  useMagicBentoGlow(headerRef, true, 300);
 
   useEffect(() => {
     return () => {
@@ -107,8 +111,12 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
         isVisible={isLoggingOut}
         statusMessages={isGuest ? ['Opening sign in'] : ['Signing you out', 'Securing your session']}
       />
-      <header className="sticky top-0 z-40 w-full border-b border-light-border dark:border-dark-border bg-white/80 dark:bg-black/80 backdrop-blur-md transition-colors duration-200">
-      <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <header
+        ref={headerRef}
+        className="sticky top-0 z-40 shrink-0 w-full h-14 lg:h-16 border-b border-light-border dark:border-dark-border bg-white/80 dark:bg-black/80 backdrop-blur-md transition-colors duration-200"
+      >
+      <BentoSurfaceOverlays rounded="rounded-none" />
+      <div className="relative z-20 w-full px-4 sm:px-6 lg:px-8 h-full flex items-center justify-between gap-4">
         {/* Left: Mobile Menu Toggle & Brand Logo */}
         <div className="flex items-center gap-3">
           <button

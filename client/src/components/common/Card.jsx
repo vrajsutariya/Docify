@@ -48,7 +48,7 @@ const onGlobalMouseLeave = () => {
   });
 };
 
-const useMagicBentoGlow = (cardRef, enabled, spotlightRadius = 300) => {
+export const useMagicBentoGlow = (cardRef, enabled = true, spotlightRadius = 300) => {
   useEffect(() => {
     if (!enabled) return;
     const entry = { el: cardRef.current, spotlightRadius };
@@ -74,6 +74,51 @@ const useMagicBentoGlow = (cardRef, enabled, spotlightRadius = 300) => {
     };
   }, [cardRef, enabled, spotlightRadius]);
 };
+
+export const BentoSurfaceOverlays = ({
+  enableBorderGlow = true,
+  enableSpotlight = true,
+  spotlightRadius = 300,
+  rounded = 'rounded-2xl',
+  ripples = [],
+}) => (
+  <>
+    {enableBorderGlow && (
+      <div
+        className={cn('pointer-events-none absolute inset-0 transition-opacity duration-300 z-20', rounded)}
+        style={{
+          opacity: 'var(--bento-intensity, 0)',
+          padding: '1px',
+          background: `radial-gradient(${spotlightRadius}px circle at var(--bento-x, 50%) var(--bento-y, 50%), rgba(34, 211, 238, 0.42), transparent 65%)`,
+          WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+          WebkitMaskComposite: 'xor',
+          maskComposite: 'exclude',
+        }}
+      />
+    )}
+    {enableSpotlight && (
+      <div
+        className={cn('pointer-events-none absolute inset-0 transition-opacity duration-300 z-10', rounded)}
+        style={{
+          opacity: 'var(--bento-intensity, 0)',
+          background: `radial-gradient(${spotlightRadius}px circle at var(--bento-x, 50%) var(--bento-y, 50%), rgba(34, 211, 238, 0.08), transparent 70%)`,
+        }}
+      />
+    )}
+    {ripples.map((r) => (
+      <span
+        key={r.id}
+        className="pointer-events-none absolute rounded-full bg-cyan-400/20 animate-ping z-10"
+        style={{
+          left: r.x - 24,
+          top: r.y - 24,
+          width: 48,
+          height: 48,
+        }}
+      />
+    ))}
+  </>
+);
 
 export const Card = ({
   className,

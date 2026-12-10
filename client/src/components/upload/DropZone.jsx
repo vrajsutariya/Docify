@@ -15,6 +15,7 @@ import { FilePreview } from './FilePreview';
 import { uploadFile, formatBytes } from '../../services/documentService';
 import { Button } from '../common/Button';
 import { UpgradePlanModal } from '../common/UpgradePlanModal';
+import { useMagicBentoGlow, BentoSurfaceOverlays } from '../common/Card';
 import { useAuth } from '../../context/AuthContext';
 
 const MB = 1024 * 1024;
@@ -67,6 +68,9 @@ export const DropZone = ({
   const [upgradeRequired, setUpgradeRequired] = useState(false);
   const [showPlanModal, setShowPlanModal] = useState(false);
   const isUploadingRef = useRef(false);
+  const dropBoxRef = useRef(null);
+
+  useMagicBentoGlow(dropBoxRef, true, 300);
 
   const handleUpload = useCallback(
     async (fileToUpload) => {
@@ -200,10 +204,11 @@ export const DropZone = ({
     <div className={`w-full max-w-3xl mx-auto space-y-6 ${className}`}>
       {/* Upload Box matching SRS "one clear action per screen, big upload box as main focus" */}
       <motion.div
+        ref={dropBoxRef}
         {...getRootProps()}
         whileHover={{ scale: isUploading ? 1 : 1.008 }}
         whileTap={{ scale: isUploading ? 1 : 0.995 }}
-        className={`relative cursor-pointer rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-all duration-300 ${
+        className={`relative overflow-hidden cursor-pointer rounded-2xl border-2 border-dashed p-8 sm:p-12 text-center transition-all duration-300 ${
           isDragActive
             ? 'border-brand-red dark:border-brand-redBright bg-brand-red/5 dark:bg-brand-red/10 shadow-glow-red animate-pulse-glow'
             : isDragReject
@@ -211,6 +216,7 @@ export const DropZone = ({
             : 'border-light-border dark:border-dark-border hover:border-brand-red dark:hover:border-brand-redBright bg-light-surface/40 dark:bg-dark-surface/40 hover:bg-light-surface/70 dark:hover:bg-dark-surface/70 hover:shadow-glow-red'
         } ${isUploading ? 'pointer-events-none opacity-80' : ''}`}
       >
+        <BentoSurfaceOverlays rounded="rounded-2xl" />
         <input {...getInputProps()} />
 
         <div className="flex flex-col items-center justify-center space-y-4">

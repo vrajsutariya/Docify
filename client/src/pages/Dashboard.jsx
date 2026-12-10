@@ -136,14 +136,14 @@ export const Dashboard = () => {
   const ocrCount = documents.filter((d) => d.ocrProcessed).length;
 
   return (
-    <div className="space-y-10 py-4 max-w-7xl mx-auto">
+    <div className="space-y-8 pt-0 pb-4 max-w-7xl mx-auto">
       <AppLoader
         isVisible={showPostLoginLoader}
         animateIn={false}
         onRetry={fetchDocuments}
       />
       {/* Top Welcome / Hero Banner */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-light-border dark:border-dark-border pb-6">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-light-border dark:border-dark-border pb-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-light-heading dark:text-dark-heading tracking-tight">
@@ -160,29 +160,29 @@ export const Dashboard = () => {
 
         {/* Quick Stats Pills */}
         <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
-          <div className="px-3.5 py-2 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border flex items-center gap-2 text-xs">
+          <Card className="px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs shadow-none">
             <BookOpen className="w-4 h-4 text-accent-dark dark:text-accent-light" />
             <div>
               <p className="text-[10px] text-light-body dark:text-dark-body">Documents</p>
               <p className="font-mono font-bold text-light-heading dark:text-dark-heading">{totalCount}</p>
             </div>
-          </div>
+          </Card>
 
-          <div className="px-3.5 py-2 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border flex items-center gap-2 text-xs">
+          <Card className="px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs shadow-none">
             <Sparkles className="w-4 h-4 text-brand-orange" />
             <div>
               <p className="text-[10px] text-light-body dark:text-dark-body">OCR Extracted</p>
               <p className="font-mono font-bold text-light-heading dark:text-dark-heading">{ocrCount}</p>
             </div>
-          </div>
+          </Card>
 
-          <div className="px-3.5 py-2 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border flex items-center gap-2 text-xs">
+          <Card className="px-3.5 py-2 rounded-xl flex items-center gap-2 text-xs shadow-none">
             <HardDrive className="w-4 h-4 text-emerald-500" />
             <div>
               <p className="text-[10px] text-light-body dark:text-dark-body">Storage Used</p>
               <p className="font-mono font-bold text-light-heading dark:text-dark-heading">{formatBytes(totalStorage)}</p>
             </div>
-          </div>
+          </Card>
         </div>
       </div>
 

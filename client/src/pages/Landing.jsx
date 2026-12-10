@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -24,7 +24,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
-import { Card } from '../components/common/Card';
+import { Card, useMagicBentoGlow, BentoSurfaceOverlays } from '../components/common/Card';
 import { DocifyLogo } from '../components/common/DocifyLogo';
 import { AppLoader } from '../components/common/AppLoader';
 import { ParticleNetworkBackground } from '../components/common/ParticleNetworkBackground';
@@ -37,6 +37,9 @@ export const Landing = () => {
   const [guestLoading, setGuestLoading] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const navGlassRef = useRef(null);
+
+  useMagicBentoGlow(navGlassRef, true, 300);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -191,12 +194,14 @@ export const Landing = () => {
       {/* 1. Floating Transparent Glass Navigation Bar */}
       <header className="fixed top-3 sm:top-4 inset-x-0 z-50 px-3 sm:px-6 lg:px-8 pointer-events-none">
         <div
-          className={`pointer-events-auto max-w-7xl mx-auto px-4 sm:px-6 h-16 rounded-2xl border backdrop-blur-[20px] transition-all duration-300 flex items-center justify-between gap-4 ${
+          ref={navGlassRef}
+          className={`relative overflow-hidden pointer-events-auto max-w-7xl mx-auto px-4 sm:px-6 h-16 rounded-2xl border backdrop-blur-[20px] transition-all duration-300 flex items-center justify-between gap-4 ${
             scrolled
               ? 'bg-white/75 dark:bg-white/[0.06] border-light-border/80 dark:border-white/15 shadow-[0_10px_36px_rgba(6,182,212,0.16)]'
               : 'bg-white/60 dark:bg-white/[0.04] border-light-border/60 dark:border-white/10 shadow-[0_8px_32px_rgba(6,182,212,0.10)]'
           }`}
         >
+          <BentoSurfaceOverlays rounded="rounded-2xl" />
           {/* Left: Brand Logo */}
           <Link to="/" className="flex items-center gap-2.5 group shrink-0">
             <DocifyLogo

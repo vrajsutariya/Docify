@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { NavLink } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -21,6 +21,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useAuth } from '../../context/AuthContext';
 import { DocifyLogo } from '../common/DocifyLogo';
 import { UpgradePlanModal } from '../common/UpgradePlanModal';
+import { useMagicBentoGlow, BentoSurfaceOverlays } from '../common/Card';
 import { cn } from '../../utils/cn';
 
 export const Sidebar = ({
@@ -32,6 +33,21 @@ export const Sidebar = ({
   const { t } = useLanguage();
   const { user, isGuest } = useAuth();
   const [planModalOpen, setPlanModalOpen] = useState(false);
+  const asideRef = useRef(null);
+
+  useMagicBentoGlow(asideRef, true, 300);
+
+  // Close mobile drawer on Escape key
+  useEffect(() => {
+    if (!isMobileOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && onCloseMobile) {
+        onCloseMobile();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isMobileOpen, onCloseMobile]);
 
   const mainNavigation = [
     {
@@ -108,7 +124,7 @@ export const Sidebar = ({
         title={collapsed && !isMobile ? item.label : undefined}
         className={({ isActive }) =>
           cn(
-            'group relative flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-all duration-200 select-none',
+            'group relative flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-all duration-200 select-none',
             isActive
               ? 'bg-accent/10 text-accent-dark dark:text-accent-light font-semibold border-l-4 border-accent dark:border-accent-light pl-2.5 shadow-xs'
               : 'text-light-body dark:text-dark-body hover:text-light-heading dark:hover:text-dark-heading hover:bg-light-surface dark:hover:bg-dark-surface',
@@ -155,46 +171,46 @@ export const Sidebar = ({
   };
 
   const navContent = (isMobile = false) => (
-    <div className="flex flex-col h-full justify-between">
-      {/* Top: Header with Collapse Toggle & Navigation Links */}
-      <div className="space-y-4">
-        {/* Top Collapse Toggle (In / Out Icon - Desktop only) */}
-        {!isMobile && (
-          <div
-            className={cn(
-              'flex items-center pb-2.5 mb-1 border-b border-light-border dark:border-dark-border',
-              collapsed ? 'justify-center' : 'justify-between px-1'
-            )}
+    <div className="flex flex-col h-full min-h-0">
+      {/* a) Top: "Navigation" title and collapse arrow (pinned, does not scroll) */}
+      {!isMobile && (
+        <div
+          className={cn(
+            'shrink-0 flex items-center pb-2 mb-2 border-b border-light-border dark:border-dark-border',
+            collapsed ? 'justify-center' : 'justify-between px-1'
+          )}
+        >
+          {!collapsed && (
+            <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-light-body/70 dark:text-dark-body/70">
+              Navigation
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            title={collapsed ? t('common.expandSidebar', 'Expand sidebar') : t('common.collapseSidebar', 'Collapse sidebar')}
+            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="p-1.5 rounded-lg border border-transparent hover:border-light-border dark:hover:border-dark-border hover:bg-light-surface dark:hover:bg-dark-surface text-light-body dark:text-dark-body hover:text-accent dark:hover:text-accent-light transition-all cursor-pointer group"
           >
-            {!collapsed && (
-              <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-light-body/70 dark:text-dark-body/70">
-                Navigation
-              </span>
+            {collapsed ? (
+              <ChevronRight className="w-4 h-4 text-accent transition-transform group-hover:translate-x-0.5" />
+            ) : (
+              <ChevronLeft className="w-4 h-4 text-light-body dark:text-dark-body group-hover:text-accent dark:group-hover:text-accent-light transition-transform group-hover:-translate-x-0.5" />
             )}
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              title={collapsed ? t('common.expandSidebar', 'Expand sidebar') : t('common.collapseSidebar', 'Collapse sidebar')}
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="p-1.5 rounded-lg border border-transparent hover:border-light-border dark:hover:border-dark-border hover:bg-light-surface dark:hover:bg-dark-surface text-light-body dark:text-dark-body hover:text-accent dark:hover:text-accent-light transition-all cursor-pointer group"
-            >
-              {collapsed ? (
-                <ChevronRight className="w-4 h-4 text-accent transition-transform group-hover:translate-x-0.5" />
-              ) : (
-                <ChevronLeft className="w-4 h-4 text-light-body dark:text-dark-body group-hover:text-accent dark:group-hover:text-accent-light transition-transform group-hover:-translate-x-0.5" />
-              )}
-            </button>
-          </div>
-        )}
+          </button>
+        </div>
+      )}
 
+      {/* b) Middle: Menu items (scrollable on its own when screen is short) */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain sidebar-scroll space-y-3 pr-0.5">
         {/* Main Section */}
         <div>
           {(!collapsed || isMobile) && (
-            <div className="px-3 pb-2 text-[10px] font-mono font-semibold uppercase tracking-wider text-light-body/70 dark:text-dark-body/70">
+            <div className="px-3 pb-1.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-light-body/70 dark:text-dark-body/70">
               Core Modules
             </div>
           )}
-          <nav className="space-y-1">
+          <nav className="space-y-0.5">
             {mainNavigation.map((item) => renderNavLink(item, isMobile))}
           </nav>
         </div>
@@ -202,24 +218,27 @@ export const Sidebar = ({
         {/* Secondary Section */}
         <div>
           {(!collapsed || isMobile) && (
-            <div className="px-3 pb-2 text-[10px] font-mono font-semibold uppercase tracking-wider text-light-body/70 dark:text-dark-body/70">
+            <div className="px-3 pb-1.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-light-body/70 dark:text-dark-body/70">
               Workspace
             </div>
           )}
-          <nav className="space-y-1">
+          <nav className="space-y-0.5">
             {secondaryNavigation.map((item) => renderNavLink(item, isMobile))}
           </nav>
         </div>
       </div>
 
-      {/* Bottom: Plan & Pro Card */}
-      <div className="space-y-2.5 pt-4 border-t border-light-border dark:border-dark-border">
+      {/* c) Bottom: Plan & Docify AI Suite Card (pinned to bottom, does not scroll) */}
+      <div className="shrink-0 sidebar-bottom space-y-2 pt-2.5 mt-2 border-t border-light-border dark:border-dark-border">
         <button
           type="button"
-          onClick={() => setPlanModalOpen(true)}
+          onClick={() => {
+            if (isMobile && onCloseMobile) onCloseMobile();
+            setPlanModalOpen(true);
+          }}
           title={collapsed && !isMobile ? 'View Plans' : undefined}
           className={cn(
-            'w-full flex items-center gap-2.5 px-3 py-2 rounded-xl border border-accent/30 bg-accent/10 hover:bg-accent/15 text-accent-dark dark:text-accent-light text-xs font-semibold transition-colors cursor-pointer',
+            'w-full flex items-center gap-2 px-3 py-1.5 rounded-xl border border-accent/30 bg-accent/10 hover:bg-accent/15 text-accent-dark dark:text-accent-light text-xs font-semibold transition-colors cursor-pointer',
             collapsed && !isMobile && 'justify-center px-0'
           )}
         >
@@ -228,7 +247,7 @@ export const Sidebar = ({
         </button>
 
         {(!collapsed || isMobile) && (
-          <div className="p-3 rounded-xl bg-cyan-500/5 dark:bg-cyan-500/10 border border-cyan-500/20 flex items-start gap-2.5 shadow-xs">
+          <div className="sidebar-bottom-card p-2.5 rounded-xl bg-cyan-500/5 dark:bg-cyan-500/10 border border-cyan-500/20 flex items-start gap-2 shadow-xs">
             <DocifyLogo size="xs" animated={true} withGlow={true} className="mt-0.5" />
             <div className="text-[11px] leading-tight">
               <span className="font-semibold text-light-heading dark:text-dark-heading block">Docify AI Suite</span>
@@ -242,14 +261,18 @@ export const Sidebar = ({
 
   return (
     <>
-      {/* 1. Desktop Fixed/Sticky Sidebar */}
+      {/* 1. Desktop Sticky Sidebar directly under header */}
       <aside
+        ref={asideRef}
         className={cn(
-          'hidden lg:block shrink-0 border-r border-light-border dark:border-dark-border bg-white dark:bg-black p-4 transition-all duration-300 z-30 select-none sticky top-16 h-[calc(100vh-4rem)]',
+          'hidden lg:flex lg:flex-col shrink-0 border-r border-light-border dark:border-dark-border bg-white dark:bg-black p-3 transition-all duration-300 z-30 select-none sticky top-16 h-[calc(100dvh-64px)] min-h-0 overflow-hidden',
           collapsed ? 'w-20' : 'w-64'
         )}
       >
-        {navContent(false)}
+        <BentoSurfaceOverlays rounded="rounded-none" />
+        <div className="relative z-20 flex-1 min-h-0">
+          {navContent(false)}
+        </div>
       </aside>
 
       {/* 2. Mobile Slide-Over Drawer with AnimatePresence */}
@@ -272,9 +295,9 @@ export const Sidebar = ({
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="relative w-72 max-w-[80vw] bg-white dark:bg-black border-r border-light-border dark:border-dark-border p-4 shadow-2xl flex flex-col justify-between z-10"
+              className="relative w-72 max-w-[80vw] h-dvh bg-white dark:bg-black border-r border-light-border dark:border-dark-border p-3 shadow-2xl flex flex-col min-h-0 z-10"
             >
-              <div className="flex items-center justify-between pb-4 border-b border-light-border dark:border-dark-border mb-4">
+              <div className="shrink-0 flex items-center justify-between pb-3 border-b border-light-border dark:border-dark-border mb-2">
                 <div className="flex items-center gap-2.5">
                   <DocifyLogo size="sm" animated={true} withGlow={true} />
                   <span className="font-heading font-bold text-lg text-light-heading dark:text-dark-heading">
@@ -291,7 +314,7 @@ export const Sidebar = ({
                 </button>
               </div>
 
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1 min-h-0 flex flex-col">
                 {navContent(true)}
               </div>
             </motion.div>
