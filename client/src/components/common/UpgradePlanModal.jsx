@@ -19,19 +19,18 @@ export const PLANS = [
     features: [
       '20 MB document storage limit',
       'Up to 20 MB max per document upload',
-      '5 Free SmartTools converters',
+      '7 Free SmartTools utilities',
       'SmartTools uploads not counted in storage',
     ],
   },
   {
-    id: 'pro',
-    name: 'Pro',
+    id: 'plus',
+    name: 'Plus',
     price: '$9',
     period: '/month',
     storage: '1 GB Storage • 20–50 MB Files',
     icon: Sparkles,
     badge: 'Popular',
-    highlighted: true,
     description: 'For files between 20 MB and 50 MB plus full AI intelligence.',
     features: [
       '1 GB document & dataset storage',
@@ -41,8 +40,8 @@ export const PLANS = [
     ],
   },
   {
-    id: 'pro-plus',
-    name: 'Pro Plus',
+    id: 'pro',
+    name: 'Pro',
     price: '$24',
     period: '/month',
     storage: '10 GB Storage • 50 MB+ Files',
@@ -71,7 +70,11 @@ export const PlansGrid = ({ onClose }) => {
     }
     setLoginRequiredPlan(null);
     upgradePlan(plan.id);
-    setSelectedPlan(plan);
+    if (plan.id === 'free') {
+      setSelectedPlan(null);
+    } else {
+      setSelectedPlan(plan);
+    }
   };
 
   return (
@@ -85,18 +88,18 @@ export const PlansGrid = ({ onClose }) => {
             <div
               key={plan.id}
               onClick={() => handleSelectPlan(plan)}
-              className={`cursor-pointer rounded-2xl p-5 border transition-all flex flex-col justify-between space-y-4 ${
-                plan.highlighted
-                  ? 'border-accent bg-accent/5 shadow-md'
-                  : 'border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface hover:border-accent'
-              } ${isChosen ? 'ring-2 ring-accent' : ''}`}
+              className={`cursor-pointer rounded-2xl p-5 border transition-all flex flex-col justify-between space-y-4 bg-light-surface dark:bg-dark-surface hover:border-accent hover:shadow-md ${
+                isChosen
+                  ? 'border-accent ring-2 ring-accent bg-accent/5 shadow-md'
+                  : 'border-light-border dark:border-dark-border'
+              }`}
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <div className="p-2 rounded-xl bg-accent/10 text-accent-dark dark:text-accent-light">
                     <Icon className="w-5 h-5" />
                   </div>
-                  <Badge variant={plan.highlighted ? 'brand' : 'neutral'} size="sm">
+                  <Badge variant={isChosen ? 'brand' : 'neutral'} size="sm">
                     {plan.badge}
                   </Badge>
                 </div>
@@ -131,7 +134,7 @@ export const PlansGrid = ({ onClose }) => {
               </div>
 
               <Button
-                variant={plan.highlighted ? 'primary' : 'outline'}
+                variant={isChosen ? 'primary' : 'outline'}
                 size="sm"
                 className="w-full"
                 onClick={(e) => {
@@ -192,7 +195,7 @@ export const UpgradePlanModal = ({ isOpen, onClose }) => {
       isOpen={isOpen}
       onClose={onClose}
       title="Choose Your Docify Plan"
-      description="Compare Free, Pro, and Pro Plus plans to unlock more storage and AI capabilities."
+      description="Compare Free, Plus, and Pro plans to unlock more storage and AI capabilities."
       className="max-w-3xl sm:max-w-4xl"
     >
       <div className="py-2">

@@ -23,10 +23,13 @@ import {
   AlertCircle,
   FileCheck,
   Languages,
+  AlertTriangle,
+  Crown,
 } from 'lucide-react';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
+import { UpgradePlanModal } from '../../components/common/UpgradePlanModal';
 import { AutoChart } from '../../components/charts/AutoChart';
 import { DataPreviewTable } from '../../components/datainsight/DataPreviewTable';
 import { DataHealthProfile } from '../../components/datainsight/DataHealthProfile';
@@ -714,7 +717,9 @@ const DataInsightContent = () => {
 };
 
 export const DataInsightPage = () => {
-  const { isGuest } = useAuth();
+  const { user, isGuest, userPlan } = useAuth();
+  const [planModalOpen, setPlanModalOpen] = useState(false);
+
   if (isGuest) {
     return (
       <GuestLockScreen
@@ -723,6 +728,43 @@ export const DataInsightPage = () => {
       />
     );
   }
+
+  if (user?.role !== 'admin' && userPlan === 'free') {
+    return (
+      <div className="max-w-xl mx-auto py-12 px-4">
+        <Card className="p-8 text-center space-y-5 border border-light-border dark:border-dark-border shadow-soft">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-accent/10 border border-accent/25 flex items-center justify-center text-accent-dark dark:text-accent-light">
+            <Crown className="w-7 h-7" />
+          </div>
+          <div className="space-y-2">
+            <h2 className="font-heading text-xl sm:text-2xl font-extrabold text-light-heading dark:text-dark-heading">
+              Upgrade Plan for DataInsight
+            </h2>
+            <p className="text-xs sm:text-sm text-light-body dark:text-dark-body leading-relaxed">
+              DataInsight tabular analytics, automated charts, and AI data cleaning are available on the{' '}
+              <strong>Plus</strong> and <strong>Pro</strong> plans. Upgrade your plan to unlock DataInsight.
+            </p>
+          </div>
+          <div className="flex justify-center pt-1">
+            <Button
+              variant="primary"
+              size="md"
+              leftIcon={Crown}
+              onClick={() => setPlanModalOpen(true)}
+            >
+              Upgrade Plan
+            </Button>
+          </div>
+        </Card>
+
+        <UpgradePlanModal
+          isOpen={planModalOpen}
+          onClose={() => setPlanModalOpen(false)}
+        />
+      </div>
+    );
+  }
+
   return <DataInsightContent />;
 };
 

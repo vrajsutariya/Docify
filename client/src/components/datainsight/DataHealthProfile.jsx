@@ -123,35 +123,49 @@ export const DataHealthProfile = ({
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
-            className="p-4 rounded-2xl bg-status-success/10 border border-status-success/30 flex items-start justify-between gap-3"
+            className="space-y-3"
           >
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-status-success shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <h4 className="text-xs font-bold text-status-success font-heading">
-                  Dataset Successfully Cleaned!
-                </h4>
-                <div className="text-xs text-light-body dark:text-dark-body space-y-0.5">
-                  <p>
-                    Quality Score improved from <strong>{cleanDiff.before?.qualityScore}%</strong> to{' '}
-                    <strong className="text-status-success">{cleanDiff.after?.qualityScore}%</strong>.
-                  </p>
-                  <ul className="list-disc pl-4 text-[11px] text-light-body/80 dark:text-dark-body/80 space-y-0.5">
-                    {cleanDiff.actionsTaken.map((act, i) => (
-                      <li key={i}>{act}</li>
-                    ))}
-                  </ul>
+            <div className="p-4 rounded-2xl bg-status-success/10 border border-status-success/30 flex items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="w-5 h-5 text-status-success shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                  <h4 className="text-xs font-bold text-status-success font-heading">
+                    Dataset Successfully Cleaned!
+                  </h4>
+                  <div className="text-xs text-light-body dark:text-dark-body space-y-0.5">
+                    <p>
+                      Quality Score improved from <strong>{cleanDiff.before?.qualityScore}%</strong> to{' '}
+                      <strong className="text-status-success">{cleanDiff.after?.qualityScore}%</strong>.
+                    </p>
+                    <ul className="list-disc pl-4 text-[11px] text-light-body/80 dark:text-dark-body/80 space-y-0.5">
+                      {cleanDiff.actionsTaken.map((act, i) => (
+                        <li key={i}>{act}</li>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setCleanDiff(null)}
+                className="text-light-body/50 hover:text-light-body"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setCleanDiff(null)}
-              className="text-light-body/50 hover:text-light-body"
-            >
-              <X className="w-4 h-4" />
-            </button>
+            <div className="p-3.5 rounded-xl bg-brand-orange/10 border border-brand-orange/30 flex items-start gap-2.5 text-xs text-amber-700 dark:text-amber-300">
+              <AlertTriangle className="w-4 h-4 text-brand-orange shrink-0 mt-0.5" />
+              <div>
+                <p className="font-bold text-brand-orange">
+                  Null / Missing Data Notice
+                </p>
+                <p className="mt-0.5 leading-relaxed">
+                  This dataset was cleaned to fill or handle null/missing values. Graph values may include imputed or estimated entries.
+                </p>
+              </div>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

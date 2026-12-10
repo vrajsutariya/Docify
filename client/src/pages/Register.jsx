@@ -22,7 +22,8 @@ import { useTheme } from '../context/ThemeContext';
 import { Dropdown } from '../components/common/Dropdown';
 import { CosmicOrbitalBackground } from '../components/auth/CosmicOrbitalBackground';
 import { DocifyLogo } from '../components/common/DocifyLogo';
-import { LoadingTransitionOverlay } from '../components/common/LoadingTransitionOverlay';
+import { AppLoader } from '../components/common/AppLoader';
+import { ParticleNetworkBackground } from '../components/common/ParticleNetworkBackground';
 
 export const Register = () => {
   const [name, setName] = useState('');
@@ -91,20 +92,20 @@ export const Register = () => {
       name,
       email,
       password,
-      preferredLanguage: selectedLanguage,
+      preferredLanguage: 'en',
       theme,
     });
     setIsSubmitting(false);
 
     if (result.success) {
-      setLanguage(selectedLanguage);
-      setRedirectLoading({
-        active: true,
-        message: 'Creating your Docify workspace...',
+      setLanguage('en');
+      navigate('/dashboard', {
+        replace: true,
+        state: {
+          showPostLoginLoader: true,
+          loaderStartTime: Date.now(),
+        },
       });
-      setTimeout(() => {
-        navigate('/dashboard', { replace: true });
-      }, 2200);
     } else {
       setErrorMessage(result.message || 'Registration failed.');
     }
@@ -114,24 +115,23 @@ export const Register = () => {
     setIsGuestSubmitting(true);
     await guestLogin();
     setIsGuestSubmitting(false);
-    setRedirectLoading({
-      active: true,
-      message: 'Preparing Guest Explorer workspace...',
+    navigate('/dashboard', {
+      state: {
+        showPostLoginLoader: true,
+        loaderStartTime: Date.now(),
+      },
     });
-    setTimeout(() => {
-      navigate('/dashboard');
-    }, 2200);
   };
 
   return (
     <div className="relative min-h-screen bg-slate-50 dark:bg-[#030712] text-slate-900 dark:text-slate-100 flex flex-col justify-between overflow-x-hidden selection:bg-cyan-500/30 selection:text-cyan-600 dark:selection:text-cyan-200 transition-colors duration-200">
-      <LoadingTransitionOverlay
+      <AppLoader
         isVisible={redirectLoading.active}
         message={redirectLoading.message}
-        durationMs={2200}
       />
       {/* Cosmic background with orbital rings, nodes, and top beam */}
       <CosmicOrbitalBackground flyUp={isSubmitting || isGuestSubmitting} />
+      <ParticleNetworkBackground />
 
       {/* Top Header Bar */}
       <header className="relative z-20 px-6 py-4 flex items-center justify-between max-w-6xl mx-auto w-full">
@@ -339,30 +339,6 @@ export const Register = () => {
                     placeholder={t('auth.confirmPasswordPlaceholder', 'Re-enter your password')}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700/70 bg-slate-50 dark:bg-[#060b1b]/80 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 text-xs sm:text-sm focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-colors"
                   />
-                </div>
-              </div>
-
-              {/* Preferred Language Selector */}
-              <div className="space-y-1.5 pt-0.5">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  {t('auth.preferredLanguage', 'Interface Language')}
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {languages.map((l) => (
-                    <button
-                      key={l.code}
-                      type="button"
-                      onClick={() => setSelectedLanguage(l.code)}
-                      className={`p-2 rounded-xl border text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
-                        selectedLanguage === l.code
-                          ? 'border-cyan-500 bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 font-bold shadow-[0_0_10px_rgba(6,182,212,0.2)]'
-                          : 'border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#060b1b]/60 text-slate-600 dark:text-slate-400 hover:border-cyan-500/30 hover:text-slate-900 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      {selectedLanguage === l.code && <Check className="w-3 h-3 text-cyan-500 dark:text-cyan-400" />}
-                      <span>{l.nativeName}</span>
-                    </button>
-                  ))}
                 </div>
               </div>
 

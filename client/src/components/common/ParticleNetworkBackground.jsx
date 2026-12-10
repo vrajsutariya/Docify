@@ -3,7 +3,8 @@ import { useTheme } from '../../context/ThemeContext';
 
 /**
  * Interactive background particle network.
- * Particles drift smoothly, connect to nearby particles, and connect with lines to the mouse cursor on hover.
+ * Glowing cyan, blue, and occasional white particles float gently upward,
+ * connect to nearby particles, and connect with lines to the mouse cursor on hover.
  */
 export const ParticleNetworkBackground = ({ className = '' }) => {
   const canvasRef = useRef(null);
@@ -31,14 +32,35 @@ export const ParticleNetworkBackground = ({ className = '' }) => {
     resize();
     window.addEventListener('resize', resize);
 
-    const particleCount = Math.min(70, Math.max(35, Math.floor((window.innerWidth * window.innerHeight) / 22000)));
-    const particles = Array.from({ length: particleCount }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.65,
-      vy: (Math.random() - 0.5) * 0.65,
-      radius: 1.4 + Math.random() * 1.6,
-    }));
+    const paletteDark = [
+      'rgba(34, 211, 238, 0.72)',  // cyan
+      'rgba(56, 189, 248, 0.65)',  // sky blue
+      'rgba(6, 182, 212, 0.7)',    // teal-cyan
+      'rgba(255, 255, 255, 0.55)', // occasional white
+    ];
+    const paletteLight = [
+      'rgba(6, 182, 212, 0.5)',
+      'rgba(2, 132, 199, 0.45)',
+      'rgba(14, 165, 233, 0.45)',
+    ];
+
+    const particleCount = Math.min(
+      65,
+      Math.max(32, Math.floor((window.innerWidth * window.innerHeight) / 24000))
+    );
+
+    const particles = Array.from({ length: particleCount }, (_, idx) => {
+      const palette = isDark ? paletteDark : paletteLight;
+      const color = idx % 7 === 0 && isDark ? palette[3] : palette[idx % 3];
+      return {
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: -(0.18 + Math.random() * 0.38), // gentle upward float
+        radius: 1.3 + Math.random() * 1.7,
+        color,
+      };
+    });
 
     const mouse = { x: null, y: null };
     const handleMouseMove = (e) => {
@@ -53,13 +75,12 @@ export const ParticleNetworkBackground = ({ className = '' }) => {
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseleave', handleMouseLeave);
 
-    const maxLinkDist = 135;
+    const maxLinkDist = 130;
     const mouseLinkDist = 175;
 
     const render = () => {
       ctx.clearRect(0, 0, width, height);
 
-      const dotColor = isDark ? 'rgba(34, 211, 238, 0.55)' : 'rgba(6, 182, 212, 0.45)';
       const lineRgb = isDark ? '34, 211, 238' : '6, 182, 212';
 
       // Update and draw particles
@@ -68,33 +89,33 @@ export const ParticleNetworkBackground = ({ className = '' }) => {
         p.x += p.vx;
         p.y += p.vy;
 
+        // Horizontal bounce, vertical wrap-around for continuous upward float
         if (p.x < 0 || p.x > width) p.vx *= -1;
-        if (p.y < 0 || p.y > height) p.vy *= -1;
-
-        // Keep inside bounds on resize
-        if (p.x < 0) p.x = 0;
-        if (p.x > width) p.x = width;
-        if (p.y < 0) p.y = 0;
-        if (p.y > height) p.y = height;
+        if (p.y < -10) {
+          p.y = height + 10;
+          p.x = Math.random() * width;
+        } else if (p.y > height + 10) {
+          p.y = -10;
+        }
 
         // Subtle attraction toward mouse cursor
         if (mouse.x !== null && mouse.y !== null) {
           const dx = mouse.x - p.x;
           const dy = mouse.y - p.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist > 12 && dist < mouseLinkDist) {
-            p.x += (dx / dist) * 0.28;
-            p.y += (dy / dist) * 0.28;
+          if (dist > 14 && dist < mouseLinkDist) {
+            p.x += (dx / dist) * 0.25;
+            p.y += (dy / dist) * 0.25;
           }
         }
 
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-        ctx.fillStyle = dotColor;
+        ctx.fillStyle = p.color;
         ctx.fill();
       }
 
-      // Connect particles to each other
+      // Connect nearby particles
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const a = particles[i];
@@ -104,7 +125,7 @@ export const ParticleNetworkBackground = ({ className = '' }) => {
           const dist = Math.sqrt(dx * dx + dy * dy);
 
           if (dist < maxLinkDist) {
-            const alpha = (1 - dist / maxLinkDist) * (isDark ? 0.25 : 0.2);
+            const alpha = (1 - dist / maxLinkDist) * (isDark ? 0.22 : 0.18);
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
@@ -122,7 +143,7 @@ export const ParticleNetworkBackground = ({ className = '' }) => {
           const dist = Math.sqrt(dx * dx + dy * dy);
 
           if (dist < mouseLinkDist) {
-            const alpha = (1 - dist / mouseLinkDist) * (isDark ? 0.55 : 0.45);
+            const alpha = (1 - dist / mouseLinkDist) * (isDark ? 0.55 : 0.42);
             ctx.beginPath();
             ctx.moveTo(p.x, p.y);
             ctx.lineTo(mouse.x, mouse.y);

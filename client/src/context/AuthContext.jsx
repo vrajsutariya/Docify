@@ -209,7 +209,7 @@ export const AuthProvider = ({ children }) => {
   const upgradePlan = useCallback(
     (planId) => {
       if (!user || isGuest) return false;
-      const validPlan = ['free', 'pro', 'pro-plus'].includes(planId) ? planId : 'free';
+      const validPlan = ['free', 'plus', 'pro'].includes(planId) ? planId : 'free';
       try {
         localStorage.setItem(`docify_plan_${user._id}`, validPlan);
       } catch {}

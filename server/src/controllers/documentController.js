@@ -24,12 +24,12 @@ export const uploadDocument = async (req, res) => {
 
   // Enforce plan-based document upload size limits
   const MB = 1024 * 1024;
-  const plan = req.user?.role === 'admin' ? 'pro-plus' : (req.headers['x-user-plan'] || req.user?.plan || 'free');
-  if (req.file.size > 50 * MB && plan !== 'pro-plus') {
+  const plan = req.user?.role === 'admin' ? 'pro' : (req.headers['x-user-plan'] || req.user?.plan || 'free');
+  if (req.file.size > 50 * MB && plan !== 'pro') {
     await fs.promises.unlink(req.file.path).catch(() => {});
     return errorResponse(
       res,
-      'File is more than 50 MB. Please upgrade to the Pro Plus plan to upload files over 50 MB.',
+      'File is more than 50 MB. Please upgrade to the Pro plan to upload files over 50 MB.',
       400
     );
   }
@@ -37,7 +37,7 @@ export const uploadDocument = async (req, res) => {
     await fs.promises.unlink(req.file.path).catch(() => {});
     return errorResponse(
       res,
-      'File is between 20 MB and 50 MB. Please upgrade to the Pro plan to upload files up to 50 MB.',
+      'File is between 20 MB and 50 MB. Please upgrade to the Plus plan to upload files up to 50 MB.',
       400
     );
   }

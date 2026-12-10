@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   FileText,
   BarChart3,
@@ -17,6 +17,8 @@ import {
   Briefcase,
   TrendingUp,
   Check,
+  Menu,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -24,7 +26,7 @@ import { Button } from '../components/common/Button';
 import { Badge } from '../components/common/Badge';
 import { Card } from '../components/common/Card';
 import { DocifyLogo } from '../components/common/DocifyLogo';
-import { LoadingTransitionOverlay } from '../components/common/LoadingTransitionOverlay';
+import { AppLoader } from '../components/common/AppLoader';
 import { ParticleNetworkBackground } from '../components/common/ParticleNetworkBackground';
 
 export const Landing = () => {
@@ -33,6 +35,14 @@ export const Landing = () => {
   const navigate = useNavigate();
   const [activeNav, setActiveNav] = useState('#modules');
   const [guestLoading, setGuestLoading] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const navLinks = [
     { href: '#modules', label: 'Modules' },
@@ -43,10 +53,12 @@ export const Landing = () => {
 
   const handleGuestExplore = async () => {
     await guestLogin();
-    setGuestLoading(true);
-    setTimeout(() => {
-      navigate('/dashboard');
-    }, 2200);
+    navigate('/dashboard', {
+      state: {
+        showPostLoginLoader: true,
+        loaderStartTime: Date.now(),
+      },
+    });
   };
 
   const containerVariants = {
@@ -172,16 +184,21 @@ export const Landing = () => {
   return (
     <div className="relative min-h-screen bg-light-bg dark:bg-dark-bg text-light-body dark:text-dark-body font-sans transition-colors duration-200">
       <ParticleNetworkBackground />
-      <LoadingTransitionOverlay
+      <AppLoader
         isVisible={guestLoading}
-        message="Preparing Guest Explorer workspace..."
-        durationMs={2200}
+        message="Preparing your workspace"
       />
-      {/* 1. Marketing Navigation Bar */}
-      <header className="sticky top-0 z-50 w-full border-b border-light-border dark:border-dark-border bg-white/80 dark:bg-black/80 backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-          {/* Brand Logo with New Design */}
-          <Link to="/" className="flex items-center gap-2.5 group">
+      {/* 1. Floating Transparent Glass Navigation Bar */}
+      <header className="fixed top-3 sm:top-4 inset-x-0 z-50 px-3 sm:px-6 lg:px-8 pointer-events-none">
+        <div
+          className={`pointer-events-auto max-w-7xl mx-auto px-4 sm:px-6 h-16 rounded-2xl border backdrop-blur-[20px] transition-all duration-300 flex items-center justify-between gap-4 ${
+            scrolled
+              ? 'bg-white/75 dark:bg-white/[0.06] border-light-border/80 dark:border-white/15 shadow-[0_10px_36px_rgba(6,182,212,0.16)]'
+              : 'bg-white/60 dark:bg-white/[0.04] border-light-border/60 dark:border-white/10 shadow-[0_8px_32px_rgba(6,182,212,0.10)]'
+          }`}
+        >
+          {/* Left: Brand Logo */}
+          <Link to="/" className="flex items-center gap-2.5 group shrink-0">
             <DocifyLogo
               size="md"
               variant="icon"
@@ -199,8 +216,8 @@ export const Landing = () => {
             </div>
           </Link>
 
-          {/* Center Links (Desktop Pill Nav) */}
-          <nav className="hidden md:flex items-center p-1 rounded-full border border-light-border dark:border-white/10 bg-light-surface/80 dark:bg-white/5 backdrop-blur-md shadow-sm">
+          {/* Center: Navigation Links inside the single glass navbar */}
+          <nav className="hidden md:flex items-center gap-1 lg:gap-2">
             {navLinks.map((item) => {
               const isActive = activeNav === item.href;
               return (
@@ -208,23 +225,20 @@ export const Landing = () => {
                   key={item.href}
                   href={item.href}
                   onClick={() => setActiveNav(item.href)}
-                  className={`relative px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 ${
+                  className={`relative px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all duration-200 whitespace-nowrap ${
                     isActive
-                      ? 'bg-white dark:bg-white/15 text-light-heading dark:text-white shadow-sm'
-                      : 'text-light-body dark:text-dark-body hover:text-light-heading dark:hover:text-white'
+                      ? 'text-accent-dark dark:text-cyan-300 bg-accent/10 dark:bg-white/10'
+                      : 'text-light-body dark:text-slate-300 hover:text-light-heading dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
-                  {isActive && (
-                    <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-6 h-1 rounded-full bg-accent dark:bg-white shadow-[0_0_8px_rgba(34,211,238,0.85)]" />
-                  )}
                   {item.label}
                 </a>
               );
             })}
           </nav>
 
-          {/* Right Action button */}
-          <div className="flex items-center">
+          {/* Right: CTA Button + Mobile Hamburger */}
+          <div className="flex items-center gap-2 shrink-0">
             {isAuthenticated && !isGuest ? (
               <Link to="/dashboard">
                 <Button variant="primary" size="sm" rightIcon={ArrowRight}>
@@ -238,12 +252,55 @@ export const Landing = () => {
                 </Button>
               </Link>
             )}
+
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Toggle navigation menu"
+              className="md:hidden p-2 rounded-xl border border-light-border/60 dark:border-white/10 bg-white/40 dark:bg-white/5 text-light-heading dark:text-white hover:border-accent transition-colors"
+            >
+              {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Glass Dropdown Menu */}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18 }}
+              className="pointer-events-auto md:hidden max-w-7xl mx-auto mt-2 p-3 rounded-2xl border border-light-border/60 dark:border-white/10 bg-white/80 dark:bg-white/[0.06] backdrop-blur-[20px] shadow-[0_8px_32px_rgba(6,182,212,0.14)] flex flex-col gap-1"
+            >
+              {navLinks.map((item) => {
+                const isActive = activeNav === item.href;
+                return (
+                  <a
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => {
+                      setActiveNav(item.href);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors ${
+                      isActive
+                        ? 'text-accent-dark dark:text-cyan-300 bg-accent/10 dark:bg-white/10'
+                        : 'text-light-body dark:text-slate-200 hover:bg-black/5 dark:hover:bg-white/5'
+                    }`}
+                  >
+                    {item.label}
+                  </a>
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       {/* 2. Hero Section */}
-      <section className="relative overflow-hidden pt-12 pb-20 sm:pt-20 sm:pb-28">
+      <section className="relative overflow-hidden pt-28 pb-20 sm:pt-32 sm:pb-28 z-10">
         {/* Subtle background glow */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-accent/10 blur-[120px] rounded-full pointer-events-none" />
 

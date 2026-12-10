@@ -5,6 +5,7 @@ import {
   toggleFavorite,
   getUserFavorites,
   clearUserHistory,
+  deleteHistoryItem,
 } from '../controllers/historyController.js';
 
 const router = Router();
@@ -16,5 +17,6 @@ router.get('/', getUserHistory);
 router.post('/favorite/:id', toggleFavorite);
 router.get('/favorites', getUserFavorites);
 router.delete('/clear', clearUserHistory);
+router.delete('/:id', deleteHistoryItem);
 
 export default router;

@@ -58,7 +58,7 @@ export const Sidebar = ({
       to: '/smarttools',
       icon: Wrench,
       label: t('nav.smarttools', 'SmartTools'),
-      badge: isGuest ? '5 Free' : '26',
+      badge: isGuest ? '7 Free' : '26',
     },
   ];
 

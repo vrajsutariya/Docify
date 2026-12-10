@@ -54,9 +54,9 @@ export const SettingsPage = () => {
   const storageQuotaMb =
     user?.role === 'admin'
       ? 5120
-      : userPlan === 'pro-plus'
-      ? 10240
       : userPlan === 'pro'
+      ? 10240
+      : userPlan === 'plus'
       ? 1024
       : 20;
   const storagePercent = Math.min(
@@ -135,8 +135,12 @@ export const SettingsPage = () => {
   const tabs = [
     { id: 'profile', label: 'User Profile', icon: User },
     { id: 'preferences', label: 'Preferences', icon: Globe },
-    { id: 'storage', label: 'Storage Meter', icon: HardDrive },
-    { id: 'security', label: 'Security & Password', icon: Key },
+    ...(!isGuest
+      ? [
+          { id: 'storage', label: 'Storage Meter', icon: HardDrive },
+          { id: 'security', label: 'Security & Password', icon: Key },
+        ]
+      : []),
   ];
 
   return (
@@ -194,7 +198,7 @@ export const SettingsPage = () => {
           </div>
 
           {isGuest ? (
-            <div className="p-6 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-center space-y-4 max-w-md">
+            <div className="p-6 rounded-2xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-center space-y-4 max-w-md mx-auto">
               <div className="w-12 h-12 mx-auto rounded-2xl bg-accent/10 border border-accent/25 flex items-center justify-center text-accent-dark dark:text-accent-light">
                 <LogIn className="w-6 h-6" />
               </div>
@@ -403,10 +407,10 @@ export const SettingsPage = () => {
               <p className="text-[11px] text-light-body dark:text-dark-body">
                 {user?.role === 'admin'
                   ? 'Admin tier: 5 GB quota with unlimited batch operations.'
-                  : userPlan === 'pro-plus'
-                  ? 'Pro Plus tier: 10 GB storage limit (supports files > 50 MB). SmartTools uploads do not count toward this quota.'
                   : userPlan === 'pro'
-                  ? 'Pro tier: 1 GB storage limit (supports files 20–50 MB). SmartTools uploads do not count toward this quota.'
+                  ? 'Pro tier: 10 GB storage limit (supports files > 50 MB). SmartTools uploads do not count toward this quota.'
+                  : userPlan === 'plus'
+                  ? 'Plus tier: 1 GB storage limit (supports files 20–50 MB). SmartTools uploads do not count toward this quota.'
                   : 'Free tier: 20 MB storage limit (max 20 MB per document). SmartTools uploads do not count toward this quota.'}
               </p>
             </div>
@@ -445,7 +449,7 @@ export const SettingsPage = () => {
                 Upgrade Storage & AI Plan
               </h3>
               <p className="text-xs text-light-body dark:text-dark-body">
-                Choose between Free, Pro, and Pro Plus plans to expand your storage limit and unlock all features.
+                Choose between Free, Plus, and Pro plans to expand your storage limit and unlock all features.
               </p>
             </div>
             <PlansGrid />

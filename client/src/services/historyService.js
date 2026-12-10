@@ -28,6 +28,13 @@ export const historyService = {
   async clearHistory(includeFavorites = false) {
     return await api.delete('/history/clear', { data: { includeFavorites } });
   },
+
+  /**
+   * Delete a single history entry by ID
+   */
+  async deleteHistoryItem(id) {
+    return await api.delete(`/history/${id}`);
+  },
 };
 
 export default historyService;

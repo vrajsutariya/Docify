@@ -1,5 +1,5 @@
-import React, { useState, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useMemo, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
@@ -64,11 +64,14 @@ const GUEST_FREE_TOOL_IDS = [
   'pdf-images',
   'pdf-powerpoint',
   'html-to-pdf',
+  'merge-pdf',
+  'split-pdf',
 ];
 
 export const SmartToolsPage = () => {
   const { t } = useLanguage();
   const { isGuest } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [activeCategory, setActiveCategory] = useState('All Tools');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTool, setSelectedTool] = useState(null);
@@ -382,6 +385,22 @@ export const SmartToolsPage = () => {
     setSelectedTool(tool);
   };
 
+  // Auto-open tool if navigated from main search bar (?tool=tool-id)
+  useEffect(() => {
+    const toolParam = searchParams.get('tool');
+    if (toolParam) {
+      const found = toolsList.find((item) => item.id === toolParam);
+      if (found) {
+        if (isGuest && !GUEST_FREE_TOOL_IDS.includes(found.id)) {
+          setLoginPromptTool(found);
+        } else {
+          setSelectedTool(found);
+        }
+      }
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, isGuest, setSearchParams]);
+
   // Render the dedicated interactive sub-tool view inside the Modal
   const renderToolWorkspace = () => {
     if (!selectedTool) return null;
@@ -513,6 +532,7 @@ export const SmartToolsPage = () => {
               className="h-full"
             >
               <Card
+                hoverable
                 className={`group h-full flex flex-col justify-between p-5 border border-light-border dark:border-dark-border hover:border-accent hover:shadow-soft dark:hover:shadow-soft-dark transition-all cursor-pointer bg-light-surface dark:bg-dark-surface rounded-2xl ${
                   isLockedForGuest ? 'opacity-85' : ''
                 }`}
@@ -626,7 +646,8 @@ export const SmartToolsPage = () => {
           </div>
           <p className="text-xs sm:text-sm text-light-body dark:text-dark-body leading-relaxed">
             Guest accounts can freely use <strong>PDF ↔ Word</strong>, <strong>PDF ↔ Excel</strong>,{' '}
-            <strong>PDF ↔ JPG/PNG</strong>, <strong>PDF ↔ PowerPoint</strong>, and <strong>HTML to PDF</strong>.
+            <strong>PDF ↔ JPG/PNG</strong>, <strong>PDF ↔ PowerPoint</strong>, <strong>HTML to PDF</strong>,{' '}
+            <strong>Merge PDF</strong>, and <strong>Split PDF</strong>.
             Sign in or create a free account to unlock all SmartTools.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">

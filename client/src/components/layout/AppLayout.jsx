@@ -5,6 +5,7 @@ import { Sidebar } from './Sidebar';
 import { Footer } from './Footer';
 import { Modal } from '../common/Modal';
 import { ParticleNetworkBackground } from '../common/ParticleNetworkBackground';
+import { SMART_TOOLS_SEARCH_ITEMS } from '../../constants/smartToolsSearch';
 import { Search, FileText, BarChart3, Wrench, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -72,11 +73,22 @@ export const AppLayout = () => {
     },
   ];
 
+  const toolSearchItems = SMART_TOOLS_SEARCH_ITEMS.map((tool) => ({
+    title: tool.title,
+    desc: tool.desc,
+    path: `/smarttools?tool=${tool.id}`,
+    icon: Wrench,
+    badge: tool.badge,
+  }));
+
+  const allSearchItems = [...searchItems, ...toolSearchItems];
+
   const filteredSearchItems = searchQuery.trim()
-    ? searchItems.filter(
+    ? allSearchItems.filter(
         (item) =>
           item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          item.desc.toLowerCase().includes(searchQuery.toLowerCase())
+          item.desc.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (item.badge && item.badge.toLowerCase().includes(searchQuery.toLowerCase()))
       )
     : searchItems;
 
@@ -133,10 +145,15 @@ export const AppLayout = () => {
             />
           </div>
 
-          <div className="space-y-1.5 pt-2">
+          <div className="space-y-1.5 pt-2 max-h-80 overflow-y-auto pr-1">
             <p className="text-[11px] font-mono uppercase text-light-body dark:text-dark-body tracking-wider">
-              {t('common.recent', 'Suggested Destinations')}
+              {searchQuery.trim() ? 'Matching Modules & SmartTools' : t('common.recent', 'Suggested Destinations')}
             </p>
+            {filteredSearchItems.length === 0 && (
+              <p className="text-xs text-light-body dark:text-dark-body py-4 text-center">
+                No modules or SmartTools match "{searchQuery}".
+              </p>
+            )}
             {filteredSearchItems.map((item) => {
               const Icon = item.icon;
               return (

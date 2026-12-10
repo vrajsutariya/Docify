@@ -234,3 +234,24 @@ export const clearUserHistory = async (req, res, next) => {
     next(err);
   }
 };
+
+/**
+ * @route   DELETE /api/history/:id
+ * @desc    Delete a single history entry
+ * @access  Protected
+ */
+export const deleteHistoryItem = async (req, res, next) => {
+  try {
+    const userId = req.user?.id || req.user?._id;
+    const { id } = req.params;
+
+    const deleted = await History.findOneAndDelete({ _id: id, userId });
+    if (!deleted) {
+      return errorResponse(res, 'History item not found', 404);
+    }
+
+    return successResponse(res, { id: deleted._id }, 'History item deleted');
+  } catch (err) {
+    next(err);
+  }
+};

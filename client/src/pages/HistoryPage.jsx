@@ -83,6 +83,18 @@ const HistoryContent = () => {
     }
   };
 
+  const handleDeleteItem = async (itemId) => {
+    try {
+      await historyService.deleteHistoryItem(itemId);
+      setItems((prev) => prev.filter((it) => it._id !== itemId));
+      setPagination((prev) => ({ ...prev, total: Math.max(0, prev.total - 1) }));
+      setSuccessMsg('History item deleted.');
+      setTimeout(() => setSuccessMsg(null), 2500);
+    } catch (err) {
+      setError(err?.message || 'Failed to delete history item.');
+    }
+  };
+
   const handleClearHistory = async () => {
     try {
       setIsClearing(true);
@@ -265,6 +277,15 @@ const HistoryContent = () => {
                 >
                   Reopen
                 </Button>
+                <button
+                  type="button"
+                  onClick={() => handleDeleteItem(item._id)}
+                  title="Delete this history entry"
+                  aria-label="Delete history entry"
+                  className="p-2 rounded-xl border border-light-border dark:border-dark-border text-light-body dark:text-dark-body hover:text-status-error hover:border-status-error/40 hover:bg-status-error/10 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
               </div>
             </Card>
           );

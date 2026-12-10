@@ -20,8 +20,8 @@ import { useAuth } from '../../context/AuthContext';
 const MB = 1024 * 1024;
 const PLAN_LIMITS = {
   free: { maxFileMb: 20, storageQuotaMb: 20 },
-  pro: { maxFileMb: 50, storageQuotaMb: 1024 },
-  'pro-plus': { maxFileMb: 200, storageQuotaMb: 10240 },
+  plus: { maxFileMb: 50, storageQuotaMb: 1024 },
+  pro: { maxFileMb: 200, storageQuotaMb: 10240 },
 };
 
 const ACCEPTED_FILE_TYPES = {
@@ -55,7 +55,7 @@ export const DropZone = ({
   className = '',
 }) => {
   const { user, userPlan } = useAuth();
-  const effectivePlan = user?.role === 'admin' ? 'pro-plus' : userPlan || 'free';
+  const effectivePlan = user?.role === 'admin' ? 'pro' : userPlan || 'free';
   const limits = PLAN_LIMITS[effectivePlan] || PLAN_LIMITS.free;
   const maxFileBytes = limits.maxFileMb * MB;
   const storageQuotaBytes = limits.storageQuotaMb * MB;
@@ -125,7 +125,7 @@ export const DropZone = ({
 
         if (error.code === 'file-too-large') {
           setErrorMessage(
-            `File exceeds the maximum ${limits.maxFileMb} MB upload limit (${formatBytes(firstRejection.file.size)}). Please upgrade to the Pro Plus plan.`
+            `File exceeds the maximum ${limits.maxFileMb} MB upload limit (${formatBytes(firstRejection.file.size)}). Please upgrade to the Pro plan.`
           );
           setUpgradeRequired(true);
         } else if (error.code === 'file-invalid-type') {
@@ -140,9 +140,9 @@ export const DropZone = ({
         const file = acceptedFiles[0];
         const usedBytes = user?.storageUsedBytes || 0;
 
-        if (file.size > 50 * MB && effectivePlan !== 'pro-plus') {
+        if (file.size > 50 * MB && effectivePlan !== 'pro') {
           setErrorMessage(
-            `File is more than 50 MB (${formatBytes(file.size)}). Please upgrade to the Pro Plus plan to upload files over 50 MB.`
+            `File is more than 50 MB (${formatBytes(file.size)}). Please upgrade to the Pro plan to upload files over 50 MB.`
           );
           setUpgradeRequired(true);
           return;
@@ -150,14 +150,14 @@ export const DropZone = ({
 
         if (file.size > 20 * MB && effectivePlan === 'free') {
           setErrorMessage(
-            `File is between 20 MB and 50 MB (${formatBytes(file.size)}). Please upgrade to the Pro plan to upload files up to 50 MB.`
+            `File is between 20 MB and 50 MB (${formatBytes(file.size)}). Please upgrade to the Plus plan to upload files up to 50 MB.`
           );
           setUpgradeRequired(true);
           return;
         }
 
         if (user?.role !== 'admin' && usedBytes + file.size > storageQuotaBytes) {
-          const nextPlan = effectivePlan === 'free' ? 'Pro' : 'Pro Plus';
+          const nextPlan = effectivePlan === 'free' ? 'Plus' : 'Pro';
           setErrorMessage(
             `Uploading this document would exceed your ${limits.storageQuotaMb} MB storage limit. Please upgrade to the ${nextPlan} plan.`
           );
