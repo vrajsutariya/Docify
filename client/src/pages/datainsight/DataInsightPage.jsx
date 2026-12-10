@@ -729,7 +729,7 @@ export const DataInsightPage = () => {
     );
   }
 
-  if (user?.role !== 'admin' && userPlan === 'free') {
+  if (!['plus', 'pro'].includes(userPlan)) {
     return (
       <div className="max-w-xl mx-auto py-12 px-4">
         <Card className="p-8 text-center space-y-5 border border-light-border dark:border-dark-border shadow-soft">

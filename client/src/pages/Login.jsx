@@ -13,11 +13,15 @@ import {
   Moon,
   Sparkles,
   Layers,
+  CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
+import authService from '../services/authService';
 import { Dropdown } from '../components/common/Dropdown';
+import { Modal } from '../components/common/Modal';
+import { Button } from '../components/common/Button';
 import { CosmicOrbitalBackground } from '../components/auth/CosmicOrbitalBackground';
 import { DocifyLogo } from '../components/common/DocifyLogo';
 import { AppLoader } from '../components/common/AppLoader';
@@ -32,6 +36,59 @@ export const Login = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGuestSubmitting, setIsGuestSubmitting] = useState(false);
   const [redirectLoading, setRedirectLoading] = useState({ active: false, message: '' });
+
+  // Forgot Password Modal State
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [forgotError, setForgotError] = useState('');
+  const [forgotSuccess, setForgotSuccess] = useState('');
+  const [forgotSubmitting, setForgotSubmitting] = useState(false);
+
+  const openForgotModal = () => {
+    setForgotEmail(email || '');
+    setNewPassword('');
+    setConfirmPassword('');
+    setForgotError('');
+    setForgotSuccess('');
+    setForgotOpen(true);
+  };
+
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    setForgotError('');
+    setForgotSuccess('');
+
+    if (!forgotEmail || !newPassword || !confirmPassword) {
+      setForgotError('Please fill in all fields.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setForgotError('New password must be at least 6 characters long.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setForgotError('New password and confirm password do not match.');
+      return;
+    }
+
+    setForgotSubmitting(true);
+    try {
+      const res = await authService.forgotPassword(forgotEmail, newPassword, confirmPassword);
+      setForgotSuccess(res?.message || 'Password reset successfully! You can now log in.');
+      setEmail(forgotEmail);
+      setPassword('');
+      setTimeout(() => {
+        setForgotOpen(false);
+      }, 1500);
+    } catch (err) {
+      setForgotError(err?.response?.data?.message || err?.message || 'Failed to reset password.');
+    } finally {
+      setForgotSubmitting(false);
+    }
+  };
 
   const { login, guestLogin } = useAuth();
   const { t, currentLanguage, setLanguage, languages } = useLanguage();
@@ -267,9 +324,13 @@ export const Login = () => {
 
                 {/* Forgot Password */}
                 <div className="flex justify-end pt-0.5">
-                  <span className="text-xs text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300 hover:underline cursor-pointer transition-colors">
+                  <button
+                    type="button"
+                    onClick={openForgotModal}
+                    className="text-xs text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300 hover:underline cursor-pointer transition-colors"
+                  >
                     {t('auth.forgotPassword', 'Forgot password?')}
-                  </span>
+                  </button>
                 </div>
               </div>
 
@@ -334,6 +395,91 @@ export const Login = () => {
       <footer className="relative z-20 py-4 text-center text-xs text-slate-500">
         © {new Date().getFullYear()} Docify. All rights reserved.
       </footer>
+
+      {/* Forgot Password Modal */}
+      <Modal
+        isOpen={forgotOpen}
+        onClose={() => setForgotOpen(false)}
+        title="Reset Password"
+        description="Enter your account email and choose a new password."
+      >
+        <form onSubmit={handleForgotSubmit} className="space-y-4 py-1">
+          {forgotError && (
+            <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 flex items-start gap-2 text-xs text-red-500 dark:text-red-400">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{forgotError}</span>
+            </div>
+          )}
+
+          {forgotSuccess && (
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-start gap-2 text-xs text-emerald-600 dark:text-emerald-400">
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{forgotSuccess}</span>
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-light-heading dark:text-dark-heading">
+              Email Address
+            </label>
+            <input
+              type="email"
+              required
+              value={forgotEmail}
+              onChange={(e) => setForgotEmail(e.target.value)}
+              placeholder="Enter your registered email"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-heading dark:text-dark-heading text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-light-heading dark:text-dark-heading">
+              New Password
+            </label>
+            <div className="relative">
+              <input
+                type={showNewPassword ? 'text' : 'password'}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="At least 6 characters"
+                className="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-heading dark:text-dark-heading text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-light-body dark:text-dark-body hover:text-accent"
+                aria-label="Toggle new password visibility"
+              >
+                {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-light-heading dark:text-dark-heading">
+              Confirm Password
+            </label>
+            <input
+              type={showNewPassword ? 'text' : 'password'}
+              required
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Re-enter new password"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface text-light-heading dark:text-dark-heading text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <Button type="button" variant="ghost" size="sm" onClick={() => setForgotOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" isLoading={forgotSubmitting}>
+              Reset Password
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

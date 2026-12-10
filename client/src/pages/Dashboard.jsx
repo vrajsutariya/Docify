@@ -33,7 +33,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../context/LanguageContext';
 
 export const Dashboard = () => {
-  const { user } = useAuth();
+  const { user, isGuest } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,6 +59,22 @@ export const Dashboard = () => {
   const [notification, setNotification] = useState(null);
 
   const fetchDocuments = useCallback(async () => {
+    if (isGuest) {
+      setDocuments([]);
+      setTotalCount(0);
+      setLoading(false);
+      setRefreshing(false);
+      if (loaderTimeoutRef.current) {
+        clearTimeout(loaderTimeoutRef.current);
+      }
+      const elapsed = Date.now() - loaderStartRef.current;
+      const remaining = Math.max(0, 1600 - elapsed);
+      loaderTimeoutRef.current = setTimeout(() => {
+        setShowPostLoginLoader(false);
+      }, remaining);
+      return;
+    }
+
     try {
       setRefreshing(true);
       const res = await getUserDocuments({
@@ -87,7 +103,7 @@ export const Dashboard = () => {
         setShowPostLoginLoader(false);
       }, remaining);
     }
-  }, [searchQuery, selectedType]);
+  }, [isGuest, searchQuery, selectedType]);
 
   useEffect(() => {
     if (location.state?.showPostLoginLoader) {
@@ -109,7 +125,12 @@ export const Dashboard = () => {
       type: 'success',
       message: `"${newDoc.originalName}" uploaded and indexed successfully!`,
     });
-    fetchDocuments();
+    if (isGuest) {
+      setDocuments((prev) => [newDoc, ...prev]);
+      setTotalCount((c) => c + 1);
+    } else {
+      fetchDocuments();
+    }
     setTimeout(() => setNotification(null), 6000);
   };
 
@@ -118,8 +139,13 @@ export const Dashboard = () => {
     setIsDeleting(true);
     try {
       await deleteDocument(docToDelete._id);
+      if (isGuest) {
+        setDocuments((prev) => prev.filter((d) => d._id !== docToDelete._id));
+        setTotalCount((c) => Math.max(0, c - 1));
+      } else {
+        fetchDocuments();
+      }
       setDocToDelete(null);
-      fetchDocuments();
     } catch (err) {
       console.error('Failed to delete document:', err);
     } finally {

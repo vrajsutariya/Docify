@@ -11,7 +11,7 @@ export const Footer = () => {
         <div className="flex items-center gap-2">
           <DocifyLogo size="xs" animated={true} withGlow={true} />
           <span>
-            © {new Date().getFullYear()} <span className="font-semibold text-light-heading dark:text-dark-heading">{t('app.name', 'Docify')}</span> — {t('app.tagline', 'AI-Powered Document & Data Intelligence')}.
+            © {new Date().getFullYear()} <span className="font-semibold text-light-heading dark:text-dark-heading">{t('app.name', 'Docify')}</span>- {t('app.tagline', 'AI-Powered Document & Data Intelligence')}.
           </span>
         </div>
         <div className="flex items-center gap-1.5 font-mono text-[11px]">

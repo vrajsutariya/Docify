@@ -1,4 +1,4 @@
-# 📄 Docify — SmartDataAbstract AI
+# 📄 Docify- SmartDataAbstract AI
 
 <p align="center">
   <img src="https://img.shields.io/badge/Docify-SmartDataAbstract%20AI-06B6D4?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Docify Logo" />
@@ -22,9 +22,9 @@
 - [What is Docify?](#-what-is-docify)
 - [The Problem vs. The Docify Solution](#-the-problem-vs-the-docify-solution)
 - [Key Features](#-key-features)
-  - [1. DocuMind — Document Intelligence & RAG](#1-documind--document-intelligence--rag)
-  - [2. DataInsight — Tabular Data & Analytics](#2-datainsight--tabular-data--analytics)
-  - [3. SmartTools — 26-Tool PDF, Media & AI Suite](#3-smarttools--26-tool-pdf-media--ai-suite)
+  - [1. DocuMind- Document Intelligence & RAG](#1-documind--document-intelligence--rag)
+  - [2. DataInsight- Tabular Data & Analytics](#2-datainsight--tabular-data--analytics)
+  - [3. SmartTools- 26-Tool PDF, Media & AI Suite](#3-smarttools--26-tool-pdf-media--ai-suite)
   - [4. Multilingual Experience & Theme System](#4-multilingual-experience--theme-system)
   - [5. Auth, Guest Mode, History & Admin Governance](#5-auth-guest-mode-history--admin-governance)
 - [System Architecture](#-system-architecture)
@@ -44,7 +44,7 @@
 
 Instead of switching between separate PDF editors, spreadsheet profilers, OCR extractors, and generic AI chat windows, **Docify unifies ingestion, extraction, visual analytics, study synthesis, and document manipulation into a single workspace**.
 
-Docify pairs **deterministic parsing and statistical engines** (`pdf-parse`, `mammoth`, `tesseract.js`, `xlsx`, `papaparse`, `pdf-lib`, `sharp`) with **Google Gemini AI reasoning** (`@google/generative-ai`) — and includes built-in **heuristic offline fallbacks** so core summarization, quiz generation, and analytics continue working even without an external API key.
+Docify pairs **deterministic parsing and statistical engines** (`pdf-parse`, `mammoth`, `tesseract.js`, `xlsx`, `papaparse`, `pdf-lib`, `sharp`) with **Google Gemini AI reasoning** (`@google/generative-ai`)- and includes built-in **heuristic offline fallbacks** so core summarization, quiz generation, and analytics continue working even without an external API key.
 
 ---
 
@@ -62,7 +62,7 @@ Docify pairs **deterministic parsing and statistical engines** (`pdf-parse`, `ma
 
 ## ✨ Key Features
 
-### 1. DocuMind — Document Intelligence & RAG
+### 1. DocuMind- Document Intelligence & RAG
 - **Multi-Format Ingestion & Cached OCR:** Parses `.pdf` (`pdf-parse`), `.docx`/`.doc` (`mammoth`), `.txt`, `.csv`, and images (`.png`, `.jpg`, `.jpeg`, `.webp`, `.tiff`) using a cached `tesseract.js` worker pool for fast English, Gujarati, and Hindi text extraction.
 - **3-Level Abstraction Summaries:**
   - *Short*: 60-second executive summary.
@@ -77,14 +77,14 @@ Docify pairs **deterministic parsing and statistical engines** (`pdf-parse`, `ma
   - **Side-by-Side Document Comparison:** Compares two documents using `diff` and AI structural analysis.
   - **Interactive Quizzes & Flashcards:** Generates `mcq`, `true_false`, `fill_in_the_blank`, and `short_answer` quizzes plus Leitner-style flashcard decks with public share links (`/quiz/share/:shareId`) and export.
 
-### 2. DataInsight — Tabular Data & Analytics
+### 2. DataInsight- Tabular Data & Analytics
 - **Multi-Source Ingestion:** Upload `.csv`, `.xlsx`, `.xls`, `.json` files or import directly from a Google Sheets URL.
 - **Automated Schema & Statistical Profiling:** Infers column types (`numeric`, `string`, `date`, `boolean`) and computes null counts, unique counts, `min`, `max`, `mean`, `median`, and `stdDev`.
 - **Interactive Visualizations (`Recharts`):** `AutoChart` recommendations plus a `CustomChartBuilder` with chart pinning.
 - **One-Click Auto-Clean Pipeline:** Standardizes formats, handles missing values, removes duplicates, tracks `cleaningHistory`, and exports cleaned CSV/Excel files.
 - **Natural Language Data Q&A & Anomaly Detection:** Ask plain-language questions with formula transparency, inspect statistical outliers, and generate multilingual executive insight reports.
 
-### 3. SmartTools — 26-Tool PDF, Media & AI Suite
+### 3. SmartTools- 26-Tool PDF, Media & AI Suite
 Organized across **5 categories** in the workspace:
 - **PDF Tools (9):** Interactive Edit PDF (text, highlights, whiteout, shapes, freehand, stamps), Merge, Split, Extract/Delete/Rearrange Pages, Rotate, Watermark, Page Numbers/Headers/Footers, Crop, Sign, Edit Metadata, Redact, Compress, Protect/Unlock (`@pdfsmaller/pdf-encrypt` / `pdf-decrypt`), and Compare PDFs.
 - **Convert Tools (6):** PDF ↔ Word (`docx`/`mammoth`), PDF ↔ Excel (`xlsx`), Images to PDF, PDF ↔ Text, HTML to PDF, and CSV/Excel/JSON data conversion.
@@ -227,7 +227,7 @@ Docify/
 - **Node.js:** v18.x or higher (v20+/v24 supported)
 - **npm:** v9.x or higher
 - **MongoDB:** Local instance (`mongodb://127.0.0.1:27017/docify`) or MongoDB Atlas URI
-- **Google Gemini API Key:** *(Optional — required for live Gemini AI synthesis; heuristic offline fallbacks operate if omitted)*. Get a key at [Google AI Studio](https://aistudio.google.com/).
+- **Google Gemini API Key:** *(Optional- required for live Gemini AI synthesis; heuristic offline fallbacks operate if omitted)*. Get a key at [Google AI Studio](https://aistudio.google.com/).
 
 ### Step 1: Configure & Start the Backend
 
@@ -397,5 +397,5 @@ Licensed under the [MIT License](LICENSE).
 ---
 
 <p align="center">
-  <b>Docify</b> — SmartDataAbstract AI for Every Document, Dataset & Workflow.
+  <b>Docify</b>- SmartDataAbstract AI for Every Document, Dataset & Workflow.
 </p>

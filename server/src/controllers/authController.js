@@ -1,5 +1,9 @@
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
+import { Document } from '../models/Document.js';
+import { Dataset } from '../models/Dataset.js';
+import { History } from '../models/History.js';
+import { Quiz } from '../models/Quiz.js';
 import { successResponse, errorResponse } from '../utils/responseWrapper.js';
 import { logActivity } from '../services/loggerService.js';
 
@@ -148,6 +152,18 @@ export const guestLogin = async (req, res) => {
         preferredLanguage: 'en',
         theme: 'dark',
       });
+    } else {
+      // Clear any previous guest uploads/history so every guest session starts fresh
+      await Promise.all([
+        Document.deleteMany({ userId: user._id }),
+        Dataset.deleteMany({ userId: user._id }),
+        History.deleteMany({ userId: user._id }),
+        Quiz.deleteMany({ userId: user._id }),
+      ]);
+      if (user.storageUsedBytes !== 0) {
+        user.storageUsedBytes = 0;
+        await user.save();
+      }
     }
 
     const token = generateToken(user);
@@ -304,5 +320,55 @@ export const changePassword = async (req, res) => {
   } catch (error) {
     console.error('[Auth ChangePassword Error]:', error);
     return errorResponse(res, 'Failed to change password', 500, error);
+  }
+};
+
+/**
+ * @route   POST /api/auth/forgot-password
+ * @desc    Reset user password directly using email, newPassword, and confirmPassword
+ * @access  Public
+ */
+export const forgotPassword = async (req, res) => {
+  try {
+    const { email, newPassword, confirmPassword } = req.body;
+
+    if (!email || !newPassword || !confirmPassword) {
+      return errorResponse(res, 'Email, new password, and confirm password are required.', 400);
+    }
+
+    if (newPassword.length < 6) {
+      return errorResponse(res, 'New password must be at least 6 characters long.', 400);
+    }
+
+    if (newPassword !== confirmPassword) {
+      return errorResponse(res, 'New password and confirm password do not match.', 400);
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    if (normalizedEmail === 'guest@docify.demo') {
+      return errorResponse(res, 'Guest account password cannot be reset.', 400);
+    }
+
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user) {
+      return errorResponse(res, 'No account found with that email address.', 404);
+    }
+
+    user.password = newPassword;
+    await user.save();
+
+    await logActivity({
+      userId: user._id,
+      userEmail: user.email,
+      action: 'PASSWORD_RESET',
+      module: 'auth',
+      details: 'Password reset via Forgot Password',
+      ipAddress: req.ip || '127.0.0.1',
+    });
+
+    return successResponse(res, null, 'Password reset successfully! You can now log in.');
+  } catch (error) {
+    console.error('[Auth ForgotPassword Error]:', error);
+    return errorResponse(res, error.message || 'Password reset failed', 500, error);
   }
 };

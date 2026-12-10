@@ -25,7 +25,7 @@ export const initMongooseLifecycleListeners = () => {
 
   mongoose.connection.on('disconnected', () => {
     if (isConnectedAndReady) {
-      console.log('⚠️ MongoDB Connection Lost — driver awaiting network restoration...');
+      console.log('⚠️ MongoDB Connection Lost- driver awaiting network restoration...');
       isConnectedAndReady = false;
     }
   });

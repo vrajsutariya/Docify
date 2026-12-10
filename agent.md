@@ -1,4 +1,4 @@
-# Docify (SmartDataAbstract AI) — Agent & Developer System Guidelines
+# Docify (SmartDataAbstract AI)- Agent & Developer System Guidelines
 
 Welcome to the **Docify** engineering codebase. This document outlines the non-negotiable architectural standards, design systems, coding patterns, security mandates, and testing protocols required for every feature, module, or bugfix in Docify.
 

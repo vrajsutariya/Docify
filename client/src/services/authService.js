@@ -76,6 +76,18 @@ export const authService = {
   },
 
   /**
+   * Reset user password via Forgot Password
+   */
+  async forgotPassword(email, newPassword, confirmPassword) {
+    const response = await api.post('/auth/forgot-password', {
+      email,
+      newPassword,
+      confirmPassword,
+    });
+    return response;
+  },
+
+  /**
    * Logout helper (clears tokens from storage)
    */
   logout() {

@@ -31,7 +31,8 @@ export const Sidebar = ({
   onCloseMobile,
 }) => {
   const { t } = useLanguage();
-  const { user, isGuest } = useAuth();
+  const { user, isGuest, userPlan } = useAuth();
+  const isDataInsightLocked = isGuest || !['plus', 'pro'].includes(userPlan);
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const asideRef = useRef(null);
 
@@ -67,8 +68,8 @@ export const Sidebar = ({
       to: '/datainsight',
       icon: BarChart3,
       label: t('nav.datainsight', 'DataInsight'),
-      badge: isGuest ? 'Login' : 'Data',
-      locked: isGuest,
+      badge: isGuest ? 'Login' : !['plus', 'pro'].includes(userPlan) ? 'Plus/Pro' : 'Data',
+      locked: isDataInsightLocked,
     },
     {
       to: '/smarttools',

@@ -472,7 +472,7 @@ export const SmartToolsPage = () => {
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-light-body dark:text-dark-body" />
           <input
             type="text"
-            placeholder="Search all 31 tools (e.g. Merge, Sign)..."
+            placeholder="Search all 26 tools (e.g. Merge, Sign)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-9 pr-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-light-heading dark:text-dark-heading focus:outline-none focus:ring-2 focus:ring-accent"
