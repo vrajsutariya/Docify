@@ -78,7 +78,7 @@ export const Login = () => {
         });
         setTimeout(() => {
           navigate(target, { replace: true });
-        }, 700);
+        }, 1400);
       }
     } else {
       setErrorMessage(result.message || t('auth.loginFailed', 'Invalid credentials.'));

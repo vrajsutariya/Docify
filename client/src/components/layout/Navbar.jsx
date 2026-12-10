@@ -22,6 +22,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { Dropdown } from '../common/Dropdown';
 import { DocifyLogo } from '../common/DocifyLogo';
+import { AppLoader } from '../common/AppLoader';
 
 export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
   const { isDark, toggleTheme } = useTheme();
@@ -29,9 +30,19 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
   const { user, isGuest, logout } = useAuth();
   const { notifications, unreadCount, markAllRead } = useNotifications();
   const [notifOpen, setNotifOpen] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const notifRef = useRef(null);
+  const logoutTimerRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    return () => {
+      if (logoutTimerRef.current) {
+        clearTimeout(logoutTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -81,14 +92,22 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
       icon: LogOut,
       danger: !isGuest,
       onClick: () => {
-        logout();
-        navigate('/login');
+        setIsLoggingOut(true);
+        logoutTimerRef.current = setTimeout(() => {
+          logout();
+          navigate('/login');
+        }, 1400);
       },
     },
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-light-border dark:border-dark-border bg-white/80 dark:bg-black/80 backdrop-blur-md transition-colors duration-200">
+    <>
+      <AppLoader
+        isVisible={isLoggingOut}
+        statusMessages={isGuest ? ['Opening sign in'] : ['Signing you out', 'Securing your session']}
+      />
+      <header className="sticky top-0 z-40 w-full border-b border-light-border dark:border-dark-border bg-white/80 dark:bg-black/80 backdrop-blur-md transition-colors duration-200">
       <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         {/* Left: Mobile Menu Toggle & Brand Logo */}
         <div className="flex items-center gap-3">
@@ -305,7 +324,8 @@ export const Navbar = ({ onOpenMobileSidebar, onOpenSearch }) => {
           />
         </div>
       </div>
-    </header>
+      </header>
+    </>
   );
 };
 

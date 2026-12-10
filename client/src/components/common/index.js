@@ -1,6 +1,7 @@
 export { DocifyLogo } from './DocifyLogo';
 export { DocifyLoadingBar } from './DocifyLoadingBar';
 export { Loader } from './Loader';
+export { AppLoader } from './AppLoader';
 export { Button } from './Button';
 export { Badge } from './Badge';
 export { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from './Card';

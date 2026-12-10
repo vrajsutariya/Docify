@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   FileText,
@@ -28,6 +28,7 @@ import { Badge } from '../components/common/Badge';
 import { Button } from '../components/common/Button';
 import { Modal } from '../components/common/Modal';
 import { Skeleton } from '../components/common/Skeleton';
+import { AppLoader } from '../components/common/AppLoader';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -35,6 +36,13 @@ export const Dashboard = () => {
   const { user } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const [showPostLoginLoader, setShowPostLoginLoader] = useState(() =>
+    Boolean(location.state?.showPostLoginLoader)
+  );
+  const loaderStartRef = useRef(location.state?.loaderStartTime || Date.now());
+  const loaderTimeoutRef = useRef(null);
 
   const [documents, setDocuments] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -70,8 +78,27 @@ export const Dashboard = () => {
     } finally {
       setLoading(false);
       setRefreshing(false);
+      if (loaderTimeoutRef.current) {
+        clearTimeout(loaderTimeoutRef.current);
+      }
+      const elapsed = Date.now() - loaderStartRef.current;
+      const remaining = Math.max(0, 1600 - elapsed);
+      loaderTimeoutRef.current = setTimeout(() => {
+        setShowPostLoginLoader(false);
+      }, remaining);
     }
   }, [searchQuery, selectedType]);
+
+  useEffect(() => {
+    if (location.state?.showPostLoginLoader) {
+      navigate(location.pathname, { replace: true, state: {} });
+    }
+    return () => {
+      if (loaderTimeoutRef.current) {
+        clearTimeout(loaderTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     fetchDocuments();
@@ -110,6 +137,11 @@ export const Dashboard = () => {
 
   return (
     <div className="space-y-10 py-4 max-w-7xl mx-auto">
+      <AppLoader
+        isVisible={showPostLoginLoader}
+        animateIn={false}
+        onRetry={fetchDocuments}
+      />
       {/* Top Welcome / Hero Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-light-border dark:border-dark-border pb-6">
         <div className="space-y-1">
