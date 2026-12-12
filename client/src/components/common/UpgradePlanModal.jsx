@@ -105,6 +105,8 @@ export const PlansGrid = ({ onClose }) => {
     }
 
     const amountInr = billingCycle === 'yearly' ? plan.yearlyTotal : plan.monthlyPrice;
+    setSelectedPlan(null);
+    setPaymentId(null);
     setIsProcessing(true);
 
     const loaded = await loadRazorpayScript();
@@ -158,9 +160,13 @@ export const PlansGrid = ({ onClose }) => {
       },
       handler: (response) => {
         setIsProcessing(false);
-        upgradePlan(plan.id);
-        setSelectedPlan(plan);
-        setPaymentId(response?.razorpay_payment_id || null);
+        if (response?.razorpay_payment_id) {
+          upgradePlan(plan.id);
+          setSelectedPlan(plan);
+          setPaymentId(response.razorpay_payment_id);
+        } else {
+          setPaymentError('Payment could not be verified. Plan was not upgraded.');
+        }
       },
       modal: {
         ondismiss: () => {
