@@ -127,12 +127,12 @@ export const BentoSurfaceOverlays = ({
     {ripples.map((r) => (
       <span
         key={r.id}
-        className="pointer-events-none absolute rounded-full bg-cyan-400/35 animate-ping z-30"
+        className="pointer-events-none absolute rounded-full bg-cyan-400/45 animate-ping z-30"
         style={{
-          left: r.x - 12,
-          top: r.y - 12,
-          width: 24,
-          height: 24,
+          left: r.x - 6,
+          top: r.y - 6,
+          width: 12,
+          height: 12,
         }}
       />
     ))}

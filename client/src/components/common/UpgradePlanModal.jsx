@@ -1,20 +1,37 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Crown, Sparkles, Zap, Lock, LogIn, UserPlus, CheckCircle2 } from 'lucide-react';
+import { Check, Crown, Sparkles, Zap, Lock, LogIn, UserPlus, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Modal } from './Modal';
 import { Button } from './Button';
 import { Badge } from './Badge';
 import { useAuth } from '../../context/AuthContext';
 
+const RAZORPAY_KEY_ID = 'rzp_test_t6rdopLC8iHSlG';
+
+const loadRazorpayScript = () =>
+  new Promise((resolve) => {
+    if (typeof window !== 'undefined' && window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+
 export const PLANS = [
   {
     id: 'free',
     name: 'Free',
-    price: '$0',
-    period: '/month',
-    storage: '20 MB Storage',
+    monthlyPrice: 0,
+    yearlyMonthlyPrice: 0,
+    yearlyTotal: 0,
+    storage: '20 MB Storage • Up to 20 MB/file',
     icon: Zap,
-    badge: 'Current',
+    badge: 'Starter',
     description: 'Essential tools for quick conversions and light document tasks.',
     features: [
       '20 MB document storage limit',
@@ -26,8 +43,9 @@ export const PLANS = [
   {
     id: 'plus',
     name: 'Plus',
-    price: '$9',
-    period: '/month',
+    monthlyPrice: 299,
+    yearlyMonthlyPrice: 239,
+    yearlyTotal: 2868,
     storage: '1 GB Storage • 20–50 MB Files',
     icon: Sparkles,
     badge: 'Popular',
@@ -42,8 +60,9 @@ export const PLANS = [
   {
     id: 'pro',
     name: 'Pro',
-    price: '$24',
-    period: '/month',
+    monthlyPrice: 699,
+    yearlyMonthlyPrice: 559,
+    yearlyTotal: 6708,
     storage: '10 GB Storage • 50 MB+ Files',
     icon: Crown,
     badge: 'Best Value',
@@ -58,40 +77,168 @@ export const PLANS = [
 ];
 
 export const PlansGrid = ({ onClose }) => {
-  const { isAuthenticated, isGuest, userPlan, upgradePlan } = useAuth();
+  const { user, isAuthenticated, isGuest, userPlan, upgradePlan } = useAuth();
+  const [billingCycle, setBillingCycle] = useState('monthly'); // 'monthly' | 'yearly'
   const [loginRequiredPlan, setLoginRequiredPlan] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState(null);
+  const [paymentId, setPaymentId] = useState(null);
+  const [paymentError, setPaymentError] = useState(null);
+  const [isProcessing, setIsProcessing] = useState(false);
 
-  const handleSelectPlan = (plan) => {
+  const handleSelectPlan = async (plan) => {
+    setPaymentError(null);
+
     if (!isAuthenticated || isGuest) {
       setSelectedPlan(null);
+      setPaymentId(null);
       setLoginRequiredPlan(plan);
       return;
     }
+
     setLoginRequiredPlan(null);
-    upgradePlan(plan.id);
+
     if (plan.id === 'free') {
+      upgradePlan('free');
       setSelectedPlan(null);
-    } else {
-      setSelectedPlan(plan);
+      setPaymentId(null);
+      return;
+    }
+
+    const amountInr = billingCycle === 'yearly' ? plan.yearlyTotal : plan.monthlyPrice;
+    setIsProcessing(true);
+
+    const loaded = await loadRazorpayScript();
+    if (!loaded || !window.Razorpay) {
+      setIsProcessing(false);
+      setPaymentError('Unable to load Razorpay Checkout. Please check your internet connection.');
+      return;
+    }
+
+    const options = {
+      key: RAZORPAY_KEY_ID,
+      amount: amountInr * 100,
+      currency: 'INR',
+      name: 'Docify AI Suite',
+      description: `${plan.name} Plan (${billingCycle === 'yearly' ? 'Yearly' : 'Monthly'})`,
+      prefill: {
+        name: user?.name || 'Docify User',
+        email: 'info@docify.com',
+        contact: '+441614960147',
+      },
+      config: {
+        display: {
+          blocks: {
+            upi_qr: {
+              name: 'Scan QR Code',
+              instruments: [
+                {
+                  method: 'upi',
+                  flows: ['qr'],
+                },
+              ],
+            },
+            upi_id: {
+              name: 'Pay via UPI ID / Mobile No.',
+              instruments: [
+                {
+                  method: 'upi',
+                  flows: ['collect'],
+                },
+              ],
+            },
+          },
+          sequence: ['block.upi_qr', 'block.upi_id'],
+          preferences: {
+            show_default_blocks: true,
+          },
+        },
+      },
+      theme: {
+        color: '#06B6D4',
+      },
+      handler: (response) => {
+        setIsProcessing(false);
+        upgradePlan(plan.id);
+        setSelectedPlan(plan);
+        setPaymentId(response?.razorpay_payment_id || null);
+      },
+      modal: {
+        ondismiss: () => {
+          setIsProcessing(false);
+        },
+      },
+    };
+
+    try {
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', (resp) => {
+        setIsProcessing(false);
+        setPaymentError(resp?.error?.description || 'Payment failed. Please try again.');
+      });
+      rzp.open();
+    } catch (err) {
+      setIsProcessing(false);
+      setPaymentError(err?.message || 'Could not initialize Razorpay checkout.');
     }
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
+      {/* Monthly / Yearly Billing Toggle (Quizify-style) */}
+      <div className="flex flex-col items-center justify-center gap-2">
+        <div className="inline-flex items-center p-1 rounded-full border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface">
+          <button
+            type="button"
+            onClick={() => setBillingCycle('monthly')}
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+              billingCycle === 'monthly'
+                ? 'bg-accent text-black shadow-xs font-bold'
+                : 'text-light-body dark:text-dark-body hover:text-light-heading dark:hover:text-dark-heading'
+            }`}
+          >
+            Monthly
+          </button>
+          <button
+            type="button"
+            onClick={() => setBillingCycle('yearly')}
+            className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+              billingCycle === 'yearly'
+                ? 'bg-accent text-black shadow-xs font-bold'
+                : 'text-light-body dark:text-dark-body hover:text-light-heading dark:hover:text-dark-heading'
+            }`}
+          >
+            <span>Yearly</span>
+            <span
+              className={`text-[10px] px-1.5 py-0.5 rounded-full font-mono ${
+                billingCycle === 'yearly'
+                  ? 'bg-black/15 text-black font-bold'
+                  : 'bg-accent/15 text-accent-dark dark:text-accent-light'
+              }`}
+            >
+              Save 20%
+            </span>
+          </button>
+        </div>
+      </div>
+
+      {/* 3 Plan Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {PLANS.map((plan) => {
           const Icon = plan.icon;
-          const isCurrent = isAuthenticated && !isGuest && userPlan === plan.id;
-          const isChosen = selectedPlan?.id === plan.id || isCurrent;
+          const activePlanId = isAuthenticated && !isGuest ? userPlan : 'free';
+          const isCurrent = activePlanId === plan.id;
+          const isChosen = selectedPlan ? selectedPlan.id === plan.id : isCurrent;
+          const displayPrice =
+            billingCycle === 'yearly' ? plan.yearlyMonthlyPrice : plan.monthlyPrice;
+
           return (
             <div
               key={plan.id}
-              onClick={() => handleSelectPlan(plan)}
-              className={`cursor-pointer rounded-2xl p-5 border transition-all flex flex-col justify-between space-y-4 bg-light-surface dark:bg-dark-surface hover:border-accent hover:shadow-md ${
+              onClick={() => !isProcessing && handleSelectPlan(plan)}
+              className={`cursor-pointer rounded-2xl p-5 border transition-all flex flex-col justify-between space-y-4 hover:border-accent hover:shadow-md ${
                 isChosen
-                  ? 'border-accent ring-2 ring-accent bg-accent/5 shadow-md'
-                  : 'border-light-border dark:border-dark-border'
+                  ? 'border-accent ring-2 ring-accent bg-accent/15 dark:bg-accent/20 shadow-md'
+                  : 'border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface'
               }`}
             >
               <div className="space-y-3">
@@ -100,7 +247,7 @@ export const PlansGrid = ({ onClose }) => {
                     <Icon className="w-5 h-5" />
                   </div>
                   <Badge variant={isChosen ? 'brand' : 'neutral'} size="sm">
-                    {plan.badge}
+                    {isCurrent ? 'Active' : plan.badge}
                   </Badge>
                 </div>
 
@@ -110,11 +257,20 @@ export const PlansGrid = ({ onClose }) => {
                   </h4>
                   <div className="flex items-baseline gap-1 mt-1">
                     <span className="font-heading font-extrabold text-2xl text-light-heading dark:text-dark-heading">
-                      {plan.price}
+                      ₹{displayPrice}
                     </span>
-                    <span className="text-xs text-light-body dark:text-dark-body">{plan.period}</span>
+                    <span className="text-xs text-light-body dark:text-dark-body">/month</span>
                   </div>
-                  <p className="text-[11px] font-mono font-semibold text-accent-dark dark:text-accent-light mt-1">
+                  {billingCycle === 'yearly' && plan.yearlyTotal > 0 ? (
+                    <p className="text-[11px] text-light-body dark:text-dark-body mt-0.5">
+                      Billed ₹{plan.yearlyTotal.toLocaleString('en-IN')} yearly
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-light-body dark:text-dark-body mt-0.5">
+                      {plan.monthlyPrice === 0 ? 'Free forever' : 'Billed monthly'}
+                    </p>
+                  )}
+                  <p className="text-[11px] font-mono font-semibold text-accent-dark dark:text-accent-light mt-1.5">
                     {plan.storage}
                   </p>
                 </div>
@@ -133,17 +289,20 @@ export const PlansGrid = ({ onClose }) => {
                 </ul>
               </div>
 
-              <Button
-                variant={isChosen ? 'primary' : 'outline'}
-                size="sm"
-                className="w-full"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleSelectPlan(plan);
-                }}
-              >
-                {isCurrent ? 'Current Plan' : isChosen ? 'Selected' : `Choose ${plan.name}`}
-              </Button>
+              {!isChosen && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full"
+                  isLoading={isProcessing && plan.id !== 'free'}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleSelectPlan(plan);
+                  }}
+                >
+                  {plan.id === 'free' ? 'Choose Free' : `Upgrade to ${plan.name}`}
+                </Button>
+              )}
             </div>
           );
         })}
@@ -176,12 +335,21 @@ export const PlansGrid = ({ onClose }) => {
         </div>
       )}
 
-      {/* Confirmation for Logged-In Users */}
+      {/* Payment Error */}
+      {paymentError && (
+        <div className="p-4 rounded-xl border border-status-error/30 bg-status-error/10 flex items-center gap-2.5 text-xs text-status-error">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{paymentError}</span>
+        </div>
+      )}
+
+      {/* Confirmation for Logged-In Users (Plus / Pro only) */}
       {selectedPlan && (
         <div className="p-4 rounded-xl border border-status-success/30 bg-status-success/10 flex items-center gap-2.5 text-xs text-emerald-700 dark:text-emerald-300">
           <CheckCircle2 className="w-4 h-4 shrink-0" />
           <span>
-            Plan updated to <strong>{selectedPlan.name}</strong> ({selectedPlan.storage}). Your upload and storage limits are now active!
+            Plan upgraded to <strong>{selectedPlan.name}</strong> ({selectedPlan.storage})!
+            {paymentId ? ` Payment ID: ${paymentId}` : ''}
           </span>
         </div>
       )}
@@ -195,7 +363,7 @@ export const UpgradePlanModal = ({ isOpen, onClose }) => {
       isOpen={isOpen}
       onClose={onClose}
       title="Choose Your Docify Plan"
-      description="Compare Free, Plus, and Pro plans to unlock more storage and AI capabilities."
+      description="Switch between Monthly and Yearly billing across Free, Plus, and Pro plans."
       className="max-w-3xl sm:max-w-4xl"
     >
       <div className="py-2">

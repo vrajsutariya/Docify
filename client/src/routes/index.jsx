@@ -9,6 +9,8 @@ import { Landing } from '../pages/Landing';
 import { Login } from '../pages/Login';
 import { Register } from '../pages/Register';
 import { SharedQuizPage } from '../pages/quiz/SharedQuizPage';
+import { PrivacyPolicyPage } from '../pages/PrivacyPolicyPage';
+import { TermsPage } from '../pages/TermsPage';
 
 // Protected Dashboard & Module Pages
 import { Dashboard } from '../pages/Dashboard';
@@ -28,6 +30,8 @@ export const AppRoutes = () => {
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+      <Route path="/terms" element={<TermsPage />} />
       <Route path="/quiz/share/:shareId" element={<SharedQuizPage />} />
       <Route path="/quiz/:shareId" element={<SharedQuizPage />} />
 

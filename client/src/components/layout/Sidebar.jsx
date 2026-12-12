@@ -142,7 +142,7 @@ export const Sidebar = ({
             isActive
               ? 'bg-accent/10 text-accent-dark dark:text-accent-light font-semibold border-l-4 border-accent dark:border-accent-light pl-2.5 shadow-xs'
               : 'text-light-body dark:text-dark-body hover:text-light-heading dark:hover:text-dark-heading hover:bg-light-surface dark:hover:bg-dark-surface',
-            collapsed && !isMobile && 'justify-center px-0 pl-0 border-l-0'
+            collapsed && !isMobile && 'justify-center px-0 pl-0 py-1.5 border-l-0'
           )
         }
       >
@@ -215,8 +215,15 @@ export const Sidebar = ({
         </div>
       )}
 
-      {/* b) Middle: Menu items (scrollable on its own when screen is short) */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain sidebar-scroll space-y-3 pr-0.5">
+      {/* b) Middle: Menu items (scrollable only when expanded; no scrollbar in collapsed icon mode) */}
+      <div
+        className={cn(
+          'flex-1 min-h-0',
+          collapsed && !isMobile
+            ? 'overflow-visible space-y-1.5'
+            : 'overflow-y-auto overscroll-contain sidebar-scroll space-y-3 pr-0.5'
+        )}
+      >
         {/* Main Section */}
         <div>
           {(!collapsed || isMobile) && (

@@ -25,19 +25,20 @@ export const AdminPage = () => {
   const navigate = useNavigate();
 
   const isSuperAdmin = user?.role === 'super_admin';
+  const isManageRoute = location.pathname.endsWith('/manage') && isSuperAdmin;
   const [activeTab, setActiveTab] = useState(() =>
-    location.pathname.endsWith('/manage') && isSuperAdmin ? 'super-admin' : 'analytics'
+    isManageRoute ? 'super-admin' : 'analytics'
   );
   const [statsData, setStatsData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    if (location.pathname.endsWith('/manage') && isSuperAdmin) {
+    if (isManageRoute) {
       setActiveTab('super-admin');
-    } else if (location.pathname === '/admin' && activeTab === 'super-admin') {
+    } else if (activeTab === 'super-admin') {
       setActiveTab('analytics');
     }
-  }, [location.pathname, isSuperAdmin]);
+  }, [isManageRoute]);
 
   const fetchStats = useCallback(async (silent = false) => {
     try {
@@ -61,14 +62,13 @@ export const AdminPage = () => {
     return () => clearInterval(interval);
   }, [fetchStats]);
 
-  const tabs = [
-    { id: 'analytics', label: 'System Analytics & Storage', icon: BarChart3 },
-    ...(isSuperAdmin
-      ? [{ id: 'super-admin', label: 'Manage Admins & Roles', icon: Crown }]
-      : []),
-    { id: 'users', label: 'User Management', icon: Users },
-    { id: 'logs', label: 'Activity Logs & Audit', icon: Activity },
-  ];
+  const tabs = isManageRoute
+    ? [{ id: 'super-admin', label: 'Manage Admins & Roles', icon: Crown }]
+    : [
+        { id: 'analytics', label: 'System Analytics & Storage', icon: BarChart3 },
+        { id: 'users', label: 'User Management', icon: Users },
+        { id: 'logs', label: 'Activity Logs & Audit', icon: Activity },
+      ];
 
   const handleTabClick = (tabId) => {
     setActiveTab(tabId);

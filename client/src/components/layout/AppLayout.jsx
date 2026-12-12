@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { Sidebar } from './Sidebar';
-import { Footer } from './Footer';
+import { DashboardFooter } from './DashboardFooter';
 import { Modal } from '../common/Modal';
 import { ParticleNetworkBackground } from '../common/ParticleNetworkBackground';
 import { SMART_TOOLS_SEARCH_ITEMS } from '../../constants/smartToolsSearch';
@@ -117,11 +117,11 @@ export const AppLayout = () => {
         />
 
         {/* Scrollable Main Workspace View */}
-        <main className="flex-1 min-w-0 h-[calc(100dvh-56px)] lg:h-[calc(100dvh-64px)] overflow-y-auto scroll-pt-4 [scrollbar-gutter:stable] px-4 sm:px-6 lg:px-8 pt-3 pb-6 sm:pt-4 flex flex-col justify-between">
-          <div className="max-w-7xl mx-auto w-full flex-1">
+        <main className="flex-1 min-w-0 h-[calc(100dvh-56px)] lg:h-[calc(100dvh-64px)] overflow-y-auto scroll-pt-4 [scrollbar-gutter:stable] flex flex-col justify-between">
+          <div className="max-w-7xl mx-auto w-full flex-1 px-4 sm:px-6 lg:px-8 pt-3 pb-6 sm:pt-4">
             <Outlet />
           </div>
-          <Footer />
+          <DashboardFooter />
         </main>
       </div>
 

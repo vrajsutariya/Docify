@@ -173,7 +173,7 @@ export const AppLoader = ({
                     aria-hidden="true"
                     animate={{ rotate: -360 }}
                     transition={{ repeat: Infinity, duration: 6, ease: 'linear' }}
-                    className="pointer-events-none absolute w-36 h-36 scale-110 rounded-full border border-cyan-500/25 dark:border-cyan-300/35"
+                    className="pointer-events-none absolute w-36 h-36 sm:w-40 sm:h-40 scale-110 rounded-full border border-cyan-500/25 dark:border-cyan-300/35"
                   />
 
                   {/* Ambient Cyan Glow */}

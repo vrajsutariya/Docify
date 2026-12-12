@@ -28,6 +28,7 @@ import { Card, useMagicBentoGlow, useBentoClickRipples, BentoSurfaceOverlays } f
 import { DocifyLogo } from '../components/common/DocifyLogo';
 import { AppLoader } from '../components/common/AppLoader';
 import { ParticleNetworkBackground } from '../components/common/ParticleNetworkBackground';
+import { LandingFooter } from '../components/layout/LandingFooter';
 
 export const Landing = () => {
   const { isAuthenticated, isGuest, guestLogin } = useAuth();
@@ -196,11 +197,11 @@ export const Landing = () => {
         message="Preparing your workspace"
       />
       {/* 1. Floating Transparent Glass Navigation Bar */}
-      <header className="fixed top-4 inset-x-0 z-50 px-4 sm:px-8 pointer-events-none">
+      <header className="fixed top-3.5 inset-x-0 z-50 px-4 sm:px-6 pointer-events-none">
         <div
           ref={navGlassRef}
           onClick={triggerNavRipple}
-          className={`pointer-events-auto relative overflow-hidden max-w-7xl mx-auto p-1.5 pl-3.5 pr-1.5 rounded-full border backdrop-blur-[20px] transition-all duration-300 flex items-center justify-between gap-2 ${
+          className={`pointer-events-auto relative overflow-hidden max-w-4xl mx-auto p-1 pl-3 pr-1 rounded-full border backdrop-blur-[20px] transition-all duration-300 flex items-center justify-between gap-2 ${
             scrolled
               ? 'bg-white/80 dark:bg-white/[0.06] border-light-border/80 dark:border-white/15 shadow-[0_8px_30px_rgba(6,182,212,0.14)]'
               : 'bg-white/65 dark:bg-white/[0.04] border-light-border/60 dark:border-white/10 shadow-[0_6px_24px_rgba(6,182,212,0.08)]'
@@ -218,17 +219,17 @@ export const Landing = () => {
               className="group-hover:scale-110 transition-transform duration-300"
             />
             <div className="flex items-center gap-1.5">
-              <span className="font-heading font-extrabold text-lg sm:text-xl tracking-tight text-light-heading dark:text-dark-heading">
+              <span className="font-heading font-extrabold text-base sm:text-lg tracking-tight text-light-heading dark:text-dark-heading">
                 Doc<span className="bg-gradient-to-r from-cyan-400 to-teal-300 bg-clip-text text-transparent">ify</span>
               </span>
-              <span className="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/25">
+              <span className="hidden sm:inline-block text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border border-cyan-500/25">
                 AI Suite
               </span>
             </div>
           </Link>
 
           {/* Center: Navigation Links */}
-          <nav className="relative z-20 hidden md:flex items-center gap-1">
+          <nav className="relative z-20 hidden md:flex items-center gap-0.5">
             {navLinks.map((item) => {
               const isActive = activeNav === item.href;
               return (
@@ -236,12 +237,15 @@ export const Landing = () => {
                   key={item.href}
                   href={item.href}
                   onClick={() => setActiveNav(item.href)}
-                  className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 whitespace-nowrap ${
+                  className={`relative px-3 py-1 rounded-full text-xs font-semibold transition-all duration-200 whitespace-nowrap ${
                     isActive
                       ? 'bg-black/10 dark:bg-white/15 text-light-heading dark:text-white shadow-xs'
                       : 'text-light-body dark:text-slate-300 hover:text-light-heading dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
+                  {isActive && (
+                    <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-accent dark:bg-white shadow-[0_0_8px_rgba(34,211,238,0.85)]" />
+                  )}
                   {item.label}
                 </a>
               );
@@ -249,16 +253,16 @@ export const Landing = () => {
           </nav>
 
           {/* Right: CTA Button + Mobile Hamburger */}
-          <div className="relative z-20 flex items-center gap-1.5 shrink-0">
+          <div className="relative z-20 flex items-center gap-1 shrink-0">
             {isAuthenticated && !isGuest ? (
               <Link to="/dashboard">
-                <Button variant="primary" size="sm" rightIcon={ArrowRight} className="rounded-full px-4">
+                <Button variant="primary" size="sm" rightIcon={ArrowRight} className="rounded-full px-3.5 py-1 text-xs">
                   {t('app.ctaDashboard', 'Open Dashboard')}
                 </Button>
               </Link>
             ) : (
               <Link to="/register">
-                <Button variant="primary" size="sm" rightIcon={ArrowRight} className="rounded-full px-4">
+                <Button variant="primary" size="sm" rightIcon={ArrowRight} className="rounded-full px-3.5 py-1 text-xs">
                   {t('auth.register', 'Register')}
                 </Button>
               </Link>
@@ -715,42 +719,8 @@ export const Landing = () => {
         </div>
       </section>
 
-      {/* 8. Modern Footer */}
-      <footer className="border-t border-light-border dark:border-dark-border py-12 bg-white dark:bg-black transition-colors duration-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div className="flex items-center gap-2.5">
-              <DocifyLogo size="sm" animated={true} withGlow={true} />
-              <span className="font-heading font-extrabold text-lg tracking-tight text-light-heading dark:text-dark-heading">
-                Doc<span className="bg-gradient-to-r from-cyan-400 to-teal-300 bg-clip-text text-transparent">ify</span>
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-6 text-xs text-light-body dark:text-dark-body">
-              <a href="#modules" className="hover:text-accent-dark dark:hover:text-accent-light">DocuMind</a>
-              <a href="#modules" className="hover:text-accent-dark dark:hover:text-accent-light">DataInsight</a>
-              <a href="#modules" className="hover:text-accent-dark dark:hover:text-accent-light">SmartTools</a>
-              <Link to="/login" className="hover:text-accent-dark dark:hover:text-accent-light">Sign In</Link>
-              <Link to="/register" className="hover:text-accent-dark dark:hover:text-accent-light">Create Account</Link>
-            </div>
-
-            {/* System Status Pill */}
-            <div className="flex items-center gap-2 text-xs font-mono text-light-body dark:text-dark-body">
-              <span className="w-2 h-2 rounded-full bg-status-success animate-pulse" />
-              <span>All Systems Operational</span>
-            </div>
-          </div>
-
-          <div className="pt-6 border-t border-light-border dark:border-dark-border flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-light-body/70 dark:text-dark-body/70">
-            <div>
-              © {new Date().getFullYear()} Docify (SmartDataAbstract AI). All rights reserved.
-            </div>
-            <div className="font-mono text-[11px]">
-              Engineered with <span className="text-accent-dark dark:text-accent-light font-bold">One-Colour Cyan Palette</span> & <span className="font-bold">motion/react</span>
-            </div>
-          </div>
-        </div>
-      </footer>
+      {/* 8. Landing Footer */}
+      <LandingFooter />
     </div>
   );
 };
