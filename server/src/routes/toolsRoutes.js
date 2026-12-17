@@ -76,6 +76,9 @@ router.post('/text-to-pdf', handleSingleUpload('file'), toolsController.textToPd
 // 18. HTML to PDF
 router.post('/html-to-pdf', handleSingleUpload('file'), toolsController.htmlToPdf);
 
+// 18b. PDF to PowerPoint (.pptx)
+router.post('/pdf-to-powerpoint', handleSingleUpload('file'), toolsController.pdfToPowerPoint);
+
 // 19. CSV / Excel / JSON Conversion
 router.post('/convert-data', handleSingleUpload('file'), toolsController.convertCsvExcelJson);
 

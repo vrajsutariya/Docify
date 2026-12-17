@@ -309,12 +309,31 @@ export const textToPdf = async ({ text, title, file }) => {
   });
 };
 
-export const htmlToPdf = async ({ html, title }) => {
+export const htmlToPdf = async ({ html, title, file }) => {
+  if (file) {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (title) formData.append('title', title);
+    return await api.post('/tools/html-to-pdf', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      responseType: 'blob',
+    });
+  }
   return await api.post(
     '/tools/html-to-pdf',
     { html, title },
     { responseType: 'blob' }
   );
+};
+
+export const pdfToPowerPoint = async (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  return await api.post('/tools/pdf-to-powerpoint', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    responseType: 'blob',
+  });
 };
 
 export const convertData = async ({ file, data, from, to }) => {

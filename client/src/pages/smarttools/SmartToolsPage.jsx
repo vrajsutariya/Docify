@@ -194,23 +194,23 @@ export const SmartToolsPage = () => {
     },
     {
       id: 'pdf-powerpoint',
-      name: 'PDF ↔ PowerPoint',
+      name: 'PDF to PowerPoint',
       category: 'Convert Tools',
       icon: Presentation,
       color: 'text-amber-600 bg-amber-600/10 border-amber-600/20',
-      badge: 'Slides',
-      description: 'Convert slide decks between PDF and presentation slide outlines.',
-      acceptedFiles: '.pdf,.pptx',
+      badge: 'PPTX',
+      description: 'Convert PDF documents into editable PowerPoint (.pptx) slide decks.',
+      acceptedFiles: '.pdf',
     },
     {
       id: 'pdf-images',
-      name: 'PDF ↔ JPG/PNG',
+      name: 'JPG/PNG to PDF',
       category: 'Convert Tools',
       icon: Image,
       color: 'text-violet-600 bg-violet-600/10 border-violet-600/20',
-      badge: 'Batch Render',
-      description: 'Render PDF pages into high-res images or combine multiple images into a PDF.',
-      acceptedFiles: '.pdf,.png,.jpg,.jpeg,.webp',
+      badge: 'Images → PDF',
+      description: 'Combine multiple JPG, PNG, or WebP images into a single PDF.',
+      acceptedFiles: '.png,.jpg,.jpeg,.webp',
     },
     {
       id: 'html-to-pdf',
@@ -420,8 +420,9 @@ export const SmartToolsPage = () => {
       case 'pdf-excel':
         return <FormatConverterTool defaultConversion="pdf-to-excel" />;
       case 'pdf-powerpoint':
+        return <FormatConverterTool defaultConversion="pdf-to-powerpoint" />;
       case 'html-to-pdf':
-        return <FormatConverterTool defaultConversion="pdf-to-word" />;
+        return <FormatConverterTool defaultConversion="html-to-pdf" />;
       case 'pdf-images':
         return <FormatConverterTool defaultConversion="images-to-pdf" />;
       case 'csv-excel-json':
@@ -646,7 +647,7 @@ export const SmartToolsPage = () => {
           </div>
           <p className="text-xs sm:text-sm text-light-body dark:text-dark-body leading-relaxed">
             Guest accounts can freely use <strong>PDF ↔ Word</strong>, <strong>PDF ↔ Excel</strong>,{' '}
-            <strong>PDF ↔ JPG/PNG</strong>, <strong>PDF ↔ PowerPoint</strong>, <strong>HTML to PDF</strong>,{' '}
+            <strong>JPG/PNG to PDF</strong>, <strong>PDF to PowerPoint</strong>, <strong>HTML to PDF</strong>,{' '}
             <strong>Merge PDF</strong>, and <strong>Split PDF</strong>.
             Sign in or create a free account to unlock all SmartTools.
           </p>

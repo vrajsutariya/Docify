@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { RefreshCw, Upload, FileText, Download, CheckCircle2, AlertCircle, FileSpreadsheet, ArrowRight } from 'lucide-react';
 import { Button } from '../common/Button';
@@ -7,6 +7,8 @@ import {
   wordToPdf,
   pdfToExcel,
   excelToPdf,
+  pdfToPowerPoint,
+  htmlToPdf,
   imagesToPdf,
   convertData,
   downloadBlob,
@@ -15,16 +17,27 @@ import {
 export const FormatConverterTool = ({ defaultConversion = 'pdf-to-word' }) => {
   const [conversionType, setConversionType] = useState(defaultConversion);
   const [files, setFiles] = useState([]);
+  const [htmlText, setHtmlText] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    setConversionType(defaultConversion);
+    setFiles([]);
+    setHtmlText('');
+    setError(null);
+    setSuccess(false);
+  }, [defaultConversion]);
 
   const conversionOptions = [
     { id: 'pdf-to-word', label: 'PDF to Word (.docx)', accept: '.pdf' },
     { id: 'word-to-pdf', label: 'Word to PDF', accept: '.doc,.docx' },
     { id: 'pdf-to-excel', label: 'PDF to Excel (.xlsx)', accept: '.pdf' },
     { id: 'excel-to-pdf', label: 'Excel to PDF', accept: '.xlsx,.xls,.csv' },
-    { id: 'images-to-pdf', label: 'Images to PDF', accept: '.jpg,.jpeg,.png,.webp' },
+    { id: 'pdf-to-powerpoint', label: 'PDF to PowerPoint (.pptx)', accept: '.pdf' },
+    { id: 'images-to-pdf', label: 'JPG/PNG to PDF', accept: '.jpg,.jpeg,.png,.webp' },
+    { id: 'html-to-pdf', label: 'HTML to PDF (.html)', accept: '.html,.htm,.txt' },
     { id: 'csv-to-json', label: 'CSV to JSON', accept: '.csv' },
     { id: 'json-to-csv', label: 'JSON to CSV', accept: '.json' },
   ];
@@ -43,7 +56,11 @@ export const FormatConverterTool = ({ defaultConversion = 'pdf-to-word' }) => {
   });
 
   const handleConvert = async () => {
-    if (files.length === 0) {
+    if (conversionType === 'html-to-pdf' && files.length === 0 && !htmlText.trim()) {
+      setError('Please upload an HTML file or paste HTML content to convert.');
+      return;
+    }
+    if (conversionType !== 'html-to-pdf' && files.length === 0) {
       setError('Please upload a file to convert.');
       return;
     }
@@ -66,6 +83,15 @@ export const FormatConverterTool = ({ defaultConversion = 'pdf-to-word' }) => {
         filename += '.xlsx';
       } else if (conversionType === 'excel-to-pdf') {
         blob = await excelToPdf(files[0]);
+        filename += '.pdf';
+      } else if (conversionType === 'pdf-to-powerpoint') {
+        blob = await pdfToPowerPoint(files[0]);
+        filename += '.pptx';
+      } else if (conversionType === 'html-to-pdf') {
+        blob = await htmlToPdf({
+          file: files[0] || undefined,
+          html: files.length === 0 ? htmlText : undefined,
+        });
         filename += '.pdf';
       } else if (conversionType === 'images-to-pdf') {
         blob = await imagesToPdf(files);
@@ -145,6 +171,25 @@ export const FormatConverterTool = ({ defaultConversion = 'pdf-to-word' }) => {
           Accepted types: <span className="font-mono">{currentOption.accept}</span>
         </p>
       </div>
+
+      {conversionType === 'html-to-pdf' && files.length === 0 && (
+        <div className="space-y-1.5">
+          <label className="text-xs font-semibold text-light-heading dark:text-dark-heading">
+            Or Paste HTML Content
+          </label>
+          <textarea
+            value={htmlText}
+            onChange={(e) => {
+              setHtmlText(e.target.value);
+              setError(null);
+              setSuccess(false);
+            }}
+            rows={5}
+            placeholder="<h1>Hello Docify</h1><p>Paste raw HTML here to convert to PDF...</p>"
+            className="w-full rounded-xl border border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface p-3 text-xs font-mono text-light-heading dark:text-dark-heading focus:outline-none focus:border-accent"
+          />
+        </div>
+      )}
 
       {files.length > 0 && (
         <div className="flex items-center justify-between p-3 rounded-xl bg-light-surface dark:bg-dark-surface border border-light-border dark:border-dark-border text-xs">

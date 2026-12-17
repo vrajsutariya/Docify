@@ -595,6 +595,23 @@ export const htmlToPdf = async (req, res, next) => {
   }
 };
 
+export const pdfToPowerPoint = async (req, res, next) => {
+  try {
+    if (!req.file) return errorResponse(res, 'Please upload a PDF file.', 400);
+    const buffer = getBufferAndClean(req.file);
+
+    const pptxBuffer = await convertService.pdfToPowerPoint(buffer, {
+      title: req.file.originalname.replace(/\.pdf$/i, ''),
+    });
+
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+    res.setHeader('Content-Disposition', 'attachment; filename="docify-converted.pptx"');
+    return res.send(pptxBuffer);
+  } catch (err) {
+    next(err);
+  }
+};
+
 export const convertCsvExcelJson = async (req, res, next) => {
   try {
     const { from, to } = req.body;

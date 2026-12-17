@@ -834,8 +834,24 @@ export const textToPDF = async (text = '', options = {}) => {
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
+  const sanitizeWinAnsi = (val = '', allowNewlines = true) => {
+    let s = String(val || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .replace(/\t/g, '    ')
+      .replace(/[\u201C\u201D]/g, '"')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u2013\u2014]/g, '-')
+      .replace(/[\u2022\u25AA\u25CF]/g, '-')
+      .replace(/[\u2026]/g, '...');
+    if (!allowNewlines) {
+      s = s.replace(/\n+/g, ' ');
+    }
+    return s.replace(allowNewlines ? /[^\x20-\x7E\xA0-\xFF\n]/g : /[^\x20-\x7E\xA0-\xFF]/g, ' ');
+  };
+
   const fontSize = Number(options.fontSize) || 11;
-  const title = options.title || 'Docify Document';
+  const title = sanitizeWinAnsi(options.title || 'Docify Document', false);
   const margin = Number(options.margin) || 50;
   const lineHeight = fontSize * 1.4;
 
@@ -859,14 +875,8 @@ export const textToPDF = async (text = '', options = {}) => {
     currentY -= 40;
   }
 
-  // Sanitize text to ensure only characters encodable by standard fonts are drawn without crashing
-  const safeText = String(text || '')
-    .replace(/[\u201C\u201D]/g, '"')
-    .replace(/[\u2018\u2019]/g, "'")
-    .replace(/[\u2013\u2014]/g, '-')
-    .replace(/[\u2022\u25AA\u25CF]/g, '-')
-    .replace(/[\u2026]/g, '...')
-    .replace(/[^\x20-\x7E\xA0-\xFF\n\r\t]/g, ' ');
+  // Sanitize text to ensure only characters encodable by standard WinAnsi fonts are drawn
+  const safeText = sanitizeWinAnsi(text, true);
 
   const lines = safeText.split('\n');
 
@@ -929,17 +939,22 @@ export const textToPDF = async (text = '', options = {}) => {
  * @returns {Promise<Uint8Array>}
  */
 export const htmlToPDF = async (htmlContent = '', options = {}) => {
-  // Strip tags while preserving headings and line breaks
-  const cleanText = htmlContent
-    .replace(/<h[1-6][^>]*>(.*?)<\/h[1-6]>/gi, '\n\n$1\n' + '='.repeat(30) + '\n')
-    .replace(/<p[^>]*>(.*?)<\/p>/gi, '$1\n\n')
+  // Strip <style>/<script> blocks, then tags while preserving headings and line breaks
+  const cleanText = String(htmlContent || '')
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<h[1-6][^>]*>([\s\S]*?)<\/h[1-6]>/gi, '\n\n$1\n' + '='.repeat(30) + '\n')
+    .replace(/<p[^>]*>([\s\S]*?)<\/p>/gi, '$1\n\n')
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<li[^>]*>(.*?)<\/li>/gi, ' • $1\n')
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, ' - $1\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\t/g, '    ')
     .trim();
 
   return await textToPDF(cleanText, {
