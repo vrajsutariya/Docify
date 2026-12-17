@@ -200,11 +200,11 @@ export const CosmicOrbitalBackground = ({ flyUp = false }) => {
         <circle cx="48%" cy="92%" r="1" fill="#67E8F9" opacity="0.5" />
       </svg>
 
-      {/* Orbital Circles Wrapper: Centered behind Auth Form. Flies UP slowly with login */}
+      {/* Orbital Circles Wrapper: Centered behind Auth Form. Zooms outward smoothly with login/register */}
       <div
         className={cn(
-          "absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1050px] h-[1050px] flex items-center justify-center pointer-events-none transition-all duration-[2400ms] ease-[cubic-bezier(0.25,1,0.5,1)]",
-          flyUp && "-translate-y-[150vh] scale-105 opacity-0 pointer-events-none"
+          "absolute top-[52%] left-1/2 -translate-x-1/2 -translate-y-1/2 w-[1050px] h-[1050px] flex items-center justify-center pointer-events-none transition-all duration-700 ease-out",
+          flyUp && "scale-[2.2] opacity-0 pointer-events-none"
         )}
       >
         {/* Core glow behind central card */}

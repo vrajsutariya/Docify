@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React from 'react';
 import { motion } from 'motion/react';
 import { Loader2 } from 'lucide-react';
 import { cn } from '../../utils/cn';
@@ -21,29 +21,6 @@ export const Button = React.forwardRef(
     ref
   ) => {
     const isDisabled = disabled || isLoading;
-    const innerRef = useRef(null);
-    const [ripples, setRipples] = useState([]);
-
-    const setMergedRef = (node) => {
-      innerRef.current = node;
-      if (typeof ref === 'function') ref(node);
-      else if (ref) ref.current = node;
-    };
-
-    const handleButtonClick = (e) => {
-      if (!isDisabled && innerRef.current) {
-        const rect = innerRef.current.getBoundingClientRect();
-        const id = Date.now() + Math.random();
-        setRipples((prev) => [
-          ...prev,
-          { id, x: e.clientX - rect.left, y: e.clientY - rect.top },
-        ]);
-        setTimeout(() => {
-          setRipples((prev) => prev.filter((r) => r.id !== id));
-        }, 550);
-      }
-      if (onClick) onClick(e);
-    };
 
     const baseStyles =
       'relative inline-flex items-center justify-center font-semibold rounded-xl transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed select-none overflow-hidden cursor-pointer';
@@ -71,28 +48,16 @@ export const Button = React.forwardRef(
 
     return (
       <motion.button
-        ref={setMergedRef}
+        ref={ref}
         type={type}
         disabled={isDisabled}
-        onClick={handleButtonClick}
+        onClick={onClick}
         whileHover={isDisabled ? undefined : { scale: 1.02 }}
         whileTap={isDisabled ? undefined : { scale: 0.98 }}
         transition={{ type: 'spring', stiffness: 400, damping: 25 }}
         className={cn(baseStyles, variants[variant], sizes[size], className)}
         {...props}
       >
-        {ripples.map((r) => (
-          <span
-            key={r.id}
-            className="pointer-events-none absolute rounded-full bg-cyan-400/45 animate-ping z-20"
-            style={{
-              left: r.x - 6,
-              top: r.y - 6,
-              width: 12,
-              height: 12,
-            }}
-          />
-        ))}
         {isLoading && (
           <Loader2 className="w-4 h-4 animate-spin shrink-0" aria-hidden="true" />
         )}

@@ -75,23 +75,8 @@ export const useMagicBentoGlow = (cardRef, enabled = true, spotlightRadius = 300
   }, [cardRef, enabled, spotlightRadius]);
 };
 
-export const useBentoClickRipples = (elementRef, enabled = true) => {
-  const [ripples, setRipples] = useState([]);
-
-  const triggerRipple = (e) => {
-    if (!enabled || !elementRef.current) return;
-    const rect = elementRef.current.getBoundingClientRect();
-    const id = Date.now() + Math.random();
-    setRipples((prev) => [
-      ...prev,
-      { id, x: e.clientX - rect.left, y: e.clientY - rect.top },
-    ]);
-    setTimeout(() => {
-      setRipples((prev) => prev.filter((r) => r.id !== id));
-    }, 550);
-  };
-
-  return { ripples, triggerRipple };
+export const useBentoClickRipples = () => {
+  return { ripples: [], triggerRipple: () => {} };
 };
 
 export const BentoSurfaceOverlays = ({
@@ -99,7 +84,6 @@ export const BentoSurfaceOverlays = ({
   enableSpotlight = true,
   spotlightRadius = 300,
   rounded = 'rounded-2xl',
-  ripples = [],
 }) => (
   <>
     {enableBorderGlow && (
@@ -124,18 +108,6 @@ export const BentoSurfaceOverlays = ({
         }}
       />
     )}
-    {ripples.map((r) => (
-      <span
-        key={r.id}
-        className="pointer-events-none absolute rounded-full bg-cyan-400/45 animate-ping z-30"
-        style={{
-          left: r.x - 6,
-          top: r.y - 6,
-          width: 12,
-          height: 12,
-        }}
-      />
-    ))}
   </>
 );
 
@@ -155,19 +127,10 @@ export const Card = ({
 }) => {
   const isHoverable = hoverable || hoverEffect;
   const cardRef = useRef(null);
-  const [ripples, setRipples] = useState([]);
 
   useMagicBentoGlow(cardRef, enableBento, spotlightRadius);
 
   const handleClick = (e) => {
-    if (enableBento && clickEffect && cardRef.current) {
-      const rect = cardRef.current.getBoundingClientRect();
-      const id = Date.now() + Math.random();
-      setRipples((prev) => [...prev, { id, x: e.clientX - rect.left, y: e.clientY - rect.top }]);
-      setTimeout(() => {
-        setRipples((prev) => prev.filter((r) => r.id !== id));
-      }, 650);
-    }
     if (onClick) onClick(e);
   };
 
@@ -184,7 +147,6 @@ export const Card = ({
       enableSpotlight={enableSpotlight}
       spotlightRadius={spotlightRadius}
       rounded="rounded-2xl"
-      ripples={ripples}
     />
   );
 

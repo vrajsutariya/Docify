@@ -1,11 +1,16 @@
+import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
+import { PendingRegistration } from '../models/PendingRegistration.js';
 import { Document } from '../models/Document.js';
 import { Dataset } from '../models/Dataset.js';
 import { History } from '../models/History.js';
 import { Quiz } from '../models/Quiz.js';
 import { successResponse, errorResponse } from '../utils/responseWrapper.js';
 import { logActivity } from '../services/loggerService.js';
+import { sendRegistrationEmail, sendRegistrationOtpEmail, sendPasswordResetOtpEmail } from '../services/mailService.js';
+
+const hashOtp = (otp) => crypto.createHash('sha256').update(String(otp)).digest('hex');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'docify_jwt_super_secret_production_ready_key_987654321';
 const JWT_EXPIRES_IN = '7d';
@@ -27,13 +32,65 @@ const generateToken = (user) => {
 };
 
 /**
+ * @route   POST /api/auth/register/send-otp
+ * @desc    Send a 6-digit OTP to email before completing registration
+ * @access  Public
+ */
+export const sendRegisterOtp = async (req, res) => {
+  try {
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      return errorResponse(res, 'Please provide name, email, and password', 400);
+    }
+
+    if (password.length < 6) {
+      return errorResponse(res, 'Password must be at least 6 characters long', 400);
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const existingUser = await User.findOne({ email: normalizedEmail });
+    if (existingUser) {
+      return errorResponse(res, 'An account with this email already exists', 409);
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const otpHash = hashOtp(otp);
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+    await PendingRegistration.findOneAndUpdate(
+      { email: normalizedEmail },
+      { email: normalizedEmail, otpHash, expiresAt },
+      { upsert: true, new: true }
+    );
+
+    try {
+      await sendRegistrationOtpEmail({
+        to: normalizedEmail,
+        name: name.trim(),
+        otp,
+      });
+    } catch (mailErr) {
+      await PendingRegistration.deleteOne({ email: normalizedEmail });
+      console.error('[Auth Register SendOTP Mail Error]:', mailErr);
+      return errorResponse(res, 'Failed to send verification OTP. Please try again.', 500, mailErr);
+    }
+
+    return successResponse(res, null, 'Verification OTP sent to your email address.');
+  } catch (error) {
+    console.error('[Auth SendRegisterOtp Error]:', error);
+    return errorResponse(res, error.message || 'Failed to send registration OTP', 500, error);
+  }
+};
+
+/**
  * @route   POST /api/auth/register
- * @desc    Register a new user account
+ * @desc    Verify OTP and register a new user account
  * @access  Public
  */
 export const register = async (req, res) => {
   try {
-    const { name, email, password, preferredLanguage, theme } = req.body;
+    const { name, email, password, otp, preferredLanguage, theme } = req.body;
 
     // Validation
     if (!name || !email || !password) {
@@ -44,20 +101,41 @@ export const register = async (req, res) => {
       return errorResponse(res, 'Password must be at least 6 characters long', 400);
     }
 
+    if (!otp || String(otp).trim().length !== 6) {
+      return errorResponse(res, 'Please enter the 6-digit OTP sent to your email', 400);
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+
     // Check duplicate
-    const existingUser = await User.findOne({ email: email.toLowerCase().trim() });
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return errorResponse(res, 'An account with this email already exists', 409);
+    }
+
+    // Verify OTP
+    const pending = await PendingRegistration.findOne({ email: normalizedEmail });
+    if (!pending || pending.expiresAt.getTime() < Date.now()) {
+      if (pending) {
+        await PendingRegistration.deleteOne({ email: normalizedEmail });
+      }
+      return errorResponse(res, 'OTP has expired or was not requested. Please request a new OTP.', 400);
+    }
+
+    if (hashOtp(String(otp).trim()) !== pending.otpHash) {
+      return errorResponse(res, 'Invalid OTP. Please check and try again.', 400);
     }
 
     // Create user
     const newUser = await User.create({
       name: name.trim(),
-      email: email.toLowerCase().trim(),
+      email: normalizedEmail,
       password,
       preferredLanguage: preferredLanguage && ['en', 'gu', 'hi'].includes(preferredLanguage) ? preferredLanguage : 'en',
       theme: theme && ['dark', 'light'].includes(theme) ? theme : 'dark',
     });
+
+    await PendingRegistration.deleteOne({ email: normalizedEmail });
 
     const token = generateToken(newUser);
 
@@ -70,11 +148,20 @@ export const register = async (req, res) => {
       ipAddress: req.ip || '127.0.0.1',
     });
 
+    let emailSent = false;
+    try {
+      await sendRegistrationEmail({ to: newUser.email, name: newUser.name });
+      emailSent = true;
+    } catch (mailErr) {
+      console.error('[Auth Register Mail Error]:', mailErr.message || mailErr);
+    }
+
     return successResponse(
       res,
       {
         user: newUser.toJSON(),
         token,
+        emailSent,
       },
       'User registered successfully',
       201
@@ -347,8 +434,98 @@ export const changePassword = async (req, res) => {
 };
 
 /**
+ * @route   POST /api/auth/forgot-password/send-otp
+ * @desc    Send a 6-digit OTP to user email for password reset
+ * @access  Public
+ */
+export const sendForgotPasswordOtp = async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return errorResponse(res, 'Please provide your email address.', 400);
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    if (normalizedEmail === 'guest@docify.demo') {
+      return errorResponse(res, 'Guest account password cannot be reset.', 400);
+    }
+
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user) {
+      return errorResponse(res, 'No account found with that email address.', 404);
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    user.resetOtp = hashOtp(otp);
+    user.resetOtpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+    user.resetOtpVerified = false;
+    await user.save();
+
+    try {
+      await sendPasswordResetOtpEmail({
+        to: user.email,
+        name: user.name,
+        otp,
+      });
+    } catch (mailErr) {
+      user.resetOtp = null;
+      user.resetOtpExpires = null;
+      user.resetOtpVerified = false;
+      await user.save();
+      console.error('[Auth SendOTP Mail Error]:', mailErr);
+      return errorResponse(res, 'Failed to send OTP email. Please try again later.', 500, mailErr);
+    }
+
+    return successResponse(res, null, 'OTP sent to your email address.');
+  } catch (error) {
+    console.error('[Auth SendForgotPasswordOtp Error]:', error);
+    return errorResponse(res, error.message || 'Failed to send OTP', 500, error);
+  }
+};
+
+/**
+ * @route   POST /api/auth/forgot-password/verify-otp
+ * @desc    Verify the 6-digit OTP sent to user email
+ * @access  Public
+ */
+export const verifyForgotPasswordOtp = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+    if (!email || !otp) {
+      return errorResponse(res, 'Email and OTP are required.', 400);
+    }
+
+    const normalizedEmail = email.toLowerCase().trim();
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user || !user.resetOtp || !user.resetOtpExpires) {
+      return errorResponse(res, 'No active OTP request found. Please request a new OTP.', 400);
+    }
+
+    if (user.resetOtpExpires.getTime() < Date.now()) {
+      user.resetOtp = null;
+      user.resetOtpExpires = null;
+      user.resetOtpVerified = false;
+      await user.save();
+      return errorResponse(res, 'OTP has expired. Please request a new one.', 400);
+    }
+
+    if (hashOtp(otp.trim()) !== user.resetOtp) {
+      return errorResponse(res, 'Invalid OTP. Please check and try again.', 400);
+    }
+
+    user.resetOtpVerified = true;
+    await user.save();
+
+    return successResponse(res, null, 'OTP verified successfully.');
+  } catch (error) {
+    console.error('[Auth VerifyForgotPasswordOtp Error]:', error);
+    return errorResponse(res, error.message || 'Failed to verify OTP', 500, error);
+  }
+};
+
+/**
  * @route   POST /api/auth/forgot-password
- * @desc    Reset user password directly using email, newPassword, and confirmPassword
+ * @desc    Reset user password after OTP verification
  * @access  Public
  */
 export const forgotPassword = async (req, res) => {
@@ -377,7 +554,14 @@ export const forgotPassword = async (req, res) => {
       return errorResponse(res, 'No account found with that email address.', 404);
     }
 
+    if (!user.resetOtpVerified || !user.resetOtpExpires || user.resetOtpExpires.getTime() < Date.now()) {
+      return errorResponse(res, 'Please verify your OTP before resetting your password.', 400);
+    }
+
     user.password = newPassword;
+    user.resetOtp = null;
+    user.resetOtpExpires = null;
+    user.resetOtpVerified = false;
     await user.save();
 
     await logActivity({
@@ -385,7 +569,7 @@ export const forgotPassword = async (req, res) => {
       userEmail: user.email,
       action: 'PASSWORD_RESET',
       module: 'auth',
-      details: 'Password reset via Forgot Password',
+      details: 'Password reset via OTP verification',
       ipAddress: req.ip || '127.0.0.1',
     });
 

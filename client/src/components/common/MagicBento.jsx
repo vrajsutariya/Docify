@@ -12,12 +12,10 @@ export const MagicBentoCard = ({
   enableBorderGlow = true,
   enableSpotlight = true,
   spotlightRadius = 300,
-  clickEffect = true,
   onClick,
   ...props
 }) => {
   const cardRef = useRef(null);
-  const [ripples, setRipples] = useState([]);
 
   useEffect(() => {
     let rafId = null;
@@ -58,16 +56,6 @@ export const MagicBentoCard = ({
   }, [spotlightRadius]);
 
   const handleClick = (e) => {
-    if (clickEffect && cardRef.current) {
-      const rect = cardRef.current.getBoundingClientRect();
-      const id = Date.now() + Math.random();
-      const x = e.clientX - rect.left;
-      const y = e.clientY - rect.top;
-      setRipples((prev) => [...prev, { id, x, y }]);
-      setTimeout(() => {
-        setRipples((prev) => prev.filter((r) => r.id !== id));
-      }, 650);
-    }
     if (onClick) onClick(e);
   };
 
@@ -105,20 +93,6 @@ export const MagicBentoCard = ({
           }}
         />
       )}
-
-      {/* Click ripple effect */}
-      {ripples.map((r) => (
-        <span
-          key={r.id}
-          className="pointer-events-none absolute rounded-full bg-cyan-400/45 animate-ping z-30"
-          style={{
-            left: r.x - 6,
-            top: r.y - 6,
-            width: 12,
-            height: 12,
-          }}
-        />
-      ))}
 
       <div className="relative z-10 h-full">{children}</div>
     </div>

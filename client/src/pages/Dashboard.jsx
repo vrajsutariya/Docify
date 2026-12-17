@@ -167,7 +167,12 @@ export const Dashboard = () => {
   const ocrCount = documents.filter((d) => d.ocrProcessed).length;
 
   return (
-    <div className="space-y-8 pt-0 pb-4 max-w-7xl mx-auto">
+    <motion.div
+      initial={{ opacity: 0, scale: 0.94 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+      className="space-y-8 pt-0 pb-4 max-w-7xl mx-auto"
+    >
       <AppLoader
         isVisible={showPostLoginLoader}
         isReady={!loading || loaderForceReady}
@@ -500,7 +505,7 @@ export const Dashboard = () => {
           ?
         </p>
       </Modal>
-    </div>
+    </motion.div>
   );
 };
 

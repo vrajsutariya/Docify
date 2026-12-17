@@ -10,7 +10,15 @@ export const authService = {
   },
 
   /**
-   * Register a new user account
+   * Send OTP to email before completing registration
+   */
+  async sendRegisterOtp(data) {
+    const response = await api.post('/auth/register/send-otp', data);
+    return response;
+  },
+
+  /**
+   * Register a new user account (with OTP)
    */
   async register(data) {
     const response = await api.post('/auth/register', data);
@@ -76,7 +84,23 @@ export const authService = {
   },
 
   /**
-   * Reset user password via Forgot Password
+   * Send OTP to email for Forgot Password
+   */
+  async sendForgotPasswordOtp(email) {
+    const response = await api.post('/auth/forgot-password/send-otp', { email });
+    return response;
+  },
+
+  /**
+   * Verify OTP for Forgot Password
+   */
+  async verifyForgotPasswordOtp(email, otp) {
+    const response = await api.post('/auth/forgot-password/verify-otp', { email, otp });
+    return response;
+  },
+
+  /**
+   * Reset user password via Forgot Password (after OTP verification)
    */
   async forgotPassword(email, newPassword, confirmPassword) {
     const response = await api.post('/auth/forgot-password', {

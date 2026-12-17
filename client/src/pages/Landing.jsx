@@ -244,7 +244,7 @@ export const Landing = () => {
                   }`}
                 >
                   {isActive && (
-                    <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-5 h-0.5 rounded-full bg-accent dark:bg-white shadow-[0_0_8px_rgba(34,211,238,0.85)]" />
+                    <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-10 sm:w-12 h-[3px] rounded-full bg-accent dark:bg-white shadow-[0_0_12px_rgba(34,211,238,0.95)]" />
                   )}
                   {item.label}
                 </a>

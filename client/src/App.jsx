@@ -4,6 +4,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
+import { ClickRippleOverlay } from './components/common/ClickRippleOverlay';
 import { AppRoutes } from './routes';
 
 export function App() {
@@ -12,6 +13,7 @@ export function App() {
       <LanguageProvider>
         <AuthProvider>
           <NotificationProvider>
+            <ClickRippleOverlay />
             <BrowserRouter>
               <AppRoutes />
             </BrowserRouter>

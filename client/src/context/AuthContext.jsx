@@ -218,17 +218,29 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  const getStoredBillingCycle = useCallback((u) => {
+    if (!u || !u._id) return 'monthly';
+    try {
+      return localStorage.getItem(`docify_billing_${u._id}`) || u.billingCycle || 'monthly';
+    } catch {
+      return u.billingCycle || 'monthly';
+    }
+  }, []);
+
   const isAdmin = ['admin', 'super_admin'].includes(user?.role);
   const userPlan = isGuest ? 'free' : isAdmin ? 'pro' : getStoredPlan(user);
+  const userBillingCycle = isGuest ? 'monthly' : getStoredBillingCycle(user);
 
   const upgradePlan = useCallback(
-    (planId) => {
+    (planId, billingCycle = 'monthly') => {
       if (!user || isGuest) return false;
       const validPlan = ['free', 'plus', 'pro'].includes(planId) ? planId : 'free';
+      const validCycle = ['monthly', 'yearly'].includes(billingCycle) ? billingCycle : 'monthly';
       try {
         localStorage.setItem(`docify_plan_${user._id}`, validPlan);
+        localStorage.setItem(`docify_billing_${user._id}`, validCycle);
       } catch {}
-      const updated = { ...user, plan: validPlan };
+      const updated = { ...user, plan: validPlan, billingCycle: validCycle };
       setUser(updated);
       localStorage.setItem('docify_user', JSON.stringify(updated));
       return true;
@@ -244,6 +256,7 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: !!user,
         isGuest,
         userPlan,
+        userBillingCycle,
         upgradePlan,
         isLoading,
         login,

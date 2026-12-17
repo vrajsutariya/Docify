@@ -76,29 +76,53 @@ export const PLANS = [
   },
 ];
 
+const PLAN_TIERS = { free: 0, plus: 1, pro: 2 };
+
+const canPurchasePlan = (planId, viewingCycle, currentPlanId, currentCycle, isLoggedInUser) => {
+  if (!isLoggedInUser) return true; // Guests/unauthenticated see login prompt on click
+  const currentTier = PLAN_TIERS[currentPlanId] ?? 0;
+  const targetTier = PLAN_TIERS[planId] ?? 0;
+
+  if (targetTier < currentTier) return false; // Never allow downgrading tier
+  if (targetTier > currentTier) return true;  // Always allow upgrading tier
+  if (currentTier === 0) return false;        // Already on Free
+  // Same paid tier: only allow Monthly -> Yearly upgrade
+  return currentCycle === 'monthly' && viewingCycle === 'yearly';
+};
+
 export const PlansGrid = ({ onClose }) => {
-  const { user, isAuthenticated, isGuest, userPlan, upgradePlan } = useAuth();
-  const [billingCycle, setBillingCycle] = useState('monthly'); // 'monthly' | 'yearly'
+  const { user, isAuthenticated, isGuest, userPlan, userBillingCycle, upgradePlan } = useAuth();
+  const [billingCycle, setBillingCycle] = useState(() =>
+    isAuthenticated && !isGuest && userBillingCycle === 'yearly' ? 'yearly' : 'monthly'
+  ); // 'monthly' | 'yearly'
   const [loginRequiredPlan, setLoginRequiredPlan] = useState(null);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [paymentId, setPaymentId] = useState(null);
   const [paymentError, setPaymentError] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
+  const isLoggedInUser = isAuthenticated && !isGuest;
+  const activePlanId = isLoggedInUser ? userPlan : 'free';
+  const activeCycle = isLoggedInUser ? userBillingCycle : 'monthly';
+
   const handleSelectPlan = async (plan) => {
     setPaymentError(null);
 
-    if (!isAuthenticated || isGuest) {
+    if (!isLoggedInUser) {
       setSelectedPlan(null);
       setPaymentId(null);
       setLoginRequiredPlan(plan);
       return;
     }
 
+    if (!canPurchasePlan(plan.id, billingCycle, activePlanId, activeCycle, true)) {
+      return;
+    }
+
     setLoginRequiredPlan(null);
 
     if (plan.id === 'free') {
-      upgradePlan('free');
+      upgradePlan('free', 'monthly');
       setSelectedPlan(null);
       setPaymentId(null);
       return;
@@ -161,7 +185,7 @@ export const PlansGrid = ({ onClose }) => {
       handler: (response) => {
         setIsProcessing(false);
         if (response?.razorpay_payment_id) {
-          upgradePlan(plan.id);
+          upgradePlan(plan.id, billingCycle);
           setSelectedPlan(plan);
           setPaymentId(response.razorpay_payment_id);
         } else {
@@ -231,17 +255,25 @@ export const PlansGrid = ({ onClose }) => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {PLANS.map((plan) => {
           const Icon = plan.icon;
-          const activePlanId = isAuthenticated && !isGuest ? userPlan : 'free';
           const isCurrent = activePlanId === plan.id;
           const isChosen = selectedPlan ? selectedPlan.id === plan.id : isCurrent;
+          const canUpgrade = canPurchasePlan(
+            plan.id,
+            billingCycle,
+            activePlanId,
+            activeCycle,
+            isLoggedInUser
+          );
           const displayPrice =
             billingCycle === 'yearly' ? plan.yearlyMonthlyPrice : plan.monthlyPrice;
 
           return (
             <div
               key={plan.id}
-              onClick={() => !isProcessing && handleSelectPlan(plan)}
-              className={`cursor-pointer rounded-2xl p-5 border transition-all flex flex-col justify-between space-y-4 hover:border-accent hover:shadow-md ${
+              onClick={() => !isProcessing && canUpgrade && handleSelectPlan(plan)}
+              className={`rounded-2xl p-5 border transition-all flex flex-col justify-between space-y-4 ${
+                canUpgrade ? 'cursor-pointer hover:border-accent hover:shadow-md' : 'cursor-default'
+              } ${
                 isChosen
                   ? 'border-accent ring-2 ring-accent bg-accent/15 dark:bg-accent/20 shadow-md'
                   : 'border-light-border dark:border-dark-border bg-light-surface dark:bg-dark-surface'
@@ -253,7 +285,11 @@ export const PlansGrid = ({ onClose }) => {
                     <Icon className="w-5 h-5" />
                   </div>
                   <Badge variant={isChosen ? 'brand' : 'neutral'} size="sm">
-                    {isCurrent ? 'Active' : plan.badge}
+                    {isCurrent
+                      ? activePlanId === 'free'
+                        ? 'Active'
+                        : `Active (${activeCycle === 'yearly' ? 'Yearly' : 'Monthly'})`
+                      : plan.badge}
                   </Badge>
                 </div>
 
@@ -295,7 +331,7 @@ export const PlansGrid = ({ onClose }) => {
                 </ul>
               </div>
 
-              {!isChosen && (
+              {canUpgrade && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -306,7 +342,11 @@ export const PlansGrid = ({ onClose }) => {
                     handleSelectPlan(plan);
                   }}
                 >
-                  {plan.id === 'free' ? 'Choose Free' : `Upgrade to ${plan.name}`}
+                  {plan.id === 'free'
+                    ? 'Choose Free'
+                    : isCurrent && activeCycle === 'monthly' && billingCycle === 'yearly'
+                    ? `Upgrade to ${plan.name} (Yearly)`
+                    : `Upgrade to ${plan.name}`}
                 </Button>
               )}
             </div>

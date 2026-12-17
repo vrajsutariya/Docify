@@ -46,6 +46,18 @@ const userSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    resetOtp: {
+      type: String,
+      default: null,
+    },
+    resetOtpExpires: {
+      type: Date,
+      default: null,
+    },
+    resetOtpVerified: {
+      type: Boolean,
+      default: false,
+    },
   },
   {
     timestamps: true,
@@ -72,10 +84,13 @@ userSchema.methods.comparePassword = async function (candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
 };
 
-// Sanitize user output to omit password
+// Sanitize user output to omit password and OTP fields
 userSchema.methods.toJSON = function () {
   const obj = this.toObject();
   delete obj.password;
+  delete obj.resetOtp;
+  delete obj.resetOtpExpires;
+  delete obj.resetOtpVerified;
   delete obj.__v;
   return obj;
 };

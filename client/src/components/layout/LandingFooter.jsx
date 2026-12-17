@@ -29,10 +29,13 @@ export const LandingFooter = () => {
   const currentYear = new Date().getFullYear();
 
   const linkClass =
+    'inline-block text-[14px] text-[var(--text-muted)] hover:text-[var(--accent-text)] transition-[colors,transform] duration-150 hover:translate-x-1.5 focus-visible:translate-x-1.5 motion-reduce:transform-none rounded focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2';
+
+  const contactLinkClass =
     'text-[14px] text-[var(--text-muted)] hover:text-[var(--accent-text)] transition-colors duration-150 rounded focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2';
 
   const socialBtnClass =
-    'w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--tile)] text-[var(--text-muted)] flex items-center justify-center transition-colors duration-150 hover:border-[var(--accent)] hover:text-[var(--accent)] hover:bg-[var(--accent-tint)] focus-visible:border-[var(--accent)] focus-visible:text-[var(--accent)] focus-visible:bg-[var(--accent-tint)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2';
+    'w-9 h-9 rounded-full border border-[var(--border)] bg-[var(--tile)] text-[var(--text-muted)] flex items-center justify-center transition-[colors,transform] duration-150 hover:-translate-y-1 focus-visible:-translate-y-1 motion-reduce:transform-none hover:border-[var(--accent)] hover:text-[var(--accent)] hover:bg-[var(--accent-tint)] focus-visible:border-[var(--accent)] focus-visible:text-[var(--accent)] focus-visible:bg-[var(--accent-tint)] focus-visible:outline-2 focus-visible:outline-[var(--accent)] focus-visible:outline-offset-2';
 
   return (
     <>
@@ -172,7 +175,7 @@ export const LandingFooter = () => {
                     className="w-4 h-4 text-[var(--accent)] shrink-0"
                     aria-hidden="true"
                   />
-                  <a href="tel:+441614960147" className={linkClass}>
+                  <a href="tel:+441614960147" className={contactLinkClass}>
                     +44 161 496 0147
                   </a>
                 </li>
@@ -181,7 +184,7 @@ export const LandingFooter = () => {
                     className="w-4 h-4 text-[var(--accent)] shrink-0"
                     aria-hidden="true"
                   />
-                  <a href="mailto:info@docify.com" className={linkClass}>
+                  <a href="mailto:info@docify.com" className={contactLinkClass}>
                     info@docify.com
                   </a>
                 </li>
@@ -193,11 +196,11 @@ export const LandingFooter = () => {
           <div className="mt-10 pt-6 border-t border-[var(--border)] flex flex-col sm:flex-row items-center justify-between gap-4 text-[14px] text-[var(--text-muted)]">
             <p>© {currentYear} Docify. All rights reserved.</p>
             <nav aria-label="Legal" className="flex items-center gap-3">
-              <Link to="/privacy" className={linkClass}>
+              <Link to="/privacy" className={contactLinkClass}>
                 Privacy Policy
               </Link>
               <span className="w-px h-3.5 bg-[var(--border)]" aria-hidden="true" />
-              <Link to="/terms" className={linkClass}>
+              <Link to="/terms" className={contactLinkClass}>
                 Terms of Service
               </Link>
             </nav>
