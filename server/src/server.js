@@ -16,25 +16,33 @@ import app from './app.js';
 import { connectDB } from './config/db.js';
 import { initCleanupScheduler } from './jobs/cleanupJob.js';
 import { User } from './models/User.js';
+import { getJwtSecret } from './utils/jwt.js';
 
 const PORT = process.env.PORT || 5000;
 
 const seedSuperAdmin = async () => {
   try {
-    const superAdminEmail = 'admin@docify.com';
+    const isProd = process.env.NODE_ENV === 'production';
+    const superAdminEmail = process.env.ADMIN_SEED_EMAIL?.trim().toLowerCase() || (isProd ? null : 'admin@docify.com');
+    const superAdminPassword = process.env.ADMIN_SEED_PASSWORD || (isProd ? null : 'Admin@123');
+
+    if (!superAdminEmail || !superAdminPassword) {
+      return;
+    }
+
     const existing = await User.findOne({ email: superAdminEmail });
     if (!existing) {
       await User.create({
         name: 'Super Admin',
         email: superAdminEmail,
-        password: 'Admin@123',
+        password: superAdminPassword,
         role: 'super_admin',
       });
-      console.log('✅ Super Admin seeded (admin@docify.com)');
+      console.log(`✅ Super Admin seeded (${superAdminEmail})`);
     } else if (existing.role !== 'super_admin') {
       existing.role = 'super_admin';
       await existing.save();
-      console.log('✅ Super Admin role ensured for admin@docify.com');
+      console.log(`✅ Super Admin role ensured for ${superAdminEmail}`);
     }
   } catch (err) {
     console.error('⚠️ Failed to seed Super Admin:', err.message);
@@ -44,6 +52,9 @@ const seedSuperAdmin = async () => {
 // Start application
 const startServer = async () => {
   try {
+    // Validate critical security configuration before booting
+    getJwtSecret();
+
     console.log('⏳ Connecting to MongoDB...');
 
     // Step 1: Connect Database (Lifecycle listeners configured in db.js)

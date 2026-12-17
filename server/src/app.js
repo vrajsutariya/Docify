@@ -1,7 +1,6 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import path from 'path';
 import apiRoutes from './routes/index.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
@@ -30,12 +29,16 @@ if (process.env.CLIENT_URL) {
 app.use(
   cors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (curl, mobile, postman) or matching allowed origins / localhost
-      if (!origin || allowedOrigins.includes(origin) || origin.startsWith('http://localhost:')) {
-        callback(null, true);
-      } else {
-        callback(null, true); // Permissive in development
+      const isProd = process.env.NODE_ENV === 'production';
+      // Allow requests with no origin (curl, mobile, server-to-server) or explicitly allowed origins
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
       }
+      // Allow localhost origins only in non-production environments
+      if (!isProd && (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))) {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
     },
     credentials: true,
   })
@@ -43,9 +46,6 @@ app.use(
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
-
-// Static file serving for uploaded files
-app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 
 // Mount API routes
 app.use('/api', apiRoutes);

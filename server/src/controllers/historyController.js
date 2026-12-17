@@ -9,6 +9,7 @@ import { Quiz } from '../models/Quiz.js';
 import { User } from '../models/User.js';
 import { logActivity } from '../services/loggerService.js';
 import { successResponse, errorResponse } from '../utils/responseWrapper.js';
+import { resolveUploadPath } from '../utils/paths.js';
 
 const syncUserStorageBytes = async (userId) => {
   const [docs, datasets] = await Promise.all([
@@ -28,7 +29,7 @@ const removeUnderlyingItem = async (item) => {
     if (item.itemType === 'document') {
       const doc = await Document.findByIdAndDelete(item.itemId);
       if (doc?.fileName) {
-        const filePath = path.resolve(process.cwd(), 'uploads', doc.fileName);
+        const filePath = resolveUploadPath(doc.fileName);
         if (fs.existsSync(filePath)) {
           await fs.promises.unlink(filePath).catch(() => {});
         }

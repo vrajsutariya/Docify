@@ -9,6 +9,7 @@ import { User } from '../models/User.js';
 import { parseDocument } from '../services/documentParserService.js';
 import { successResponse, errorResponse } from '../utils/responseWrapper.js';
 import { logActivity, recordHistory } from '../services/loggerService.js';
+import { resolveUploadPath } from '../utils/paths.js';
 
 const syncUserStorageBytes = async (userId) => {
   const [docs, datasets] = await Promise.all([
@@ -256,7 +257,7 @@ export const deleteDocument = async (req, res) => {
 
     // Delete physical file on disk
     if (document.fileName) {
-      const filePath = path.resolve(process.cwd(), 'uploads', document.fileName);
+      const filePath = resolveUploadPath(document.fileName);
       if (fs.existsSync(filePath)) {
         await fs.promises.unlink(filePath).catch((err) => {
           console.warn('[DocumentController] Could not unlink file:', err.message);

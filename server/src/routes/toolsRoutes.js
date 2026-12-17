@@ -1,8 +1,12 @@
 import { Router } from 'express';
+import { requireAuth } from '../middleware/authMiddleware.js';
 import { upload, handleSingleUpload, handleMultipleUpload } from '../middleware/uploadMiddleware.js';
 import * as toolsController from '../controllers/toolsController.js';
 
 const router = Router();
+
+// Require authenticated user (or guest JWT) for all SmartTools processing & AI endpoints
+router.use(requireAuth);
 
 /* -------------------------------------------------------------------------- */
 /*                            CATEGORY 1: PDF TOOLS                           */

@@ -1,14 +1,11 @@
 import multer from 'multer';
 import path from 'path';
 import crypto from 'crypto';
-import fs from 'fs';
 import { errorResponse } from '../utils/responseWrapper.js';
+import { ensureUploadsDir } from '../utils/paths.js';
 
 // Ensure uploads folder exists
-const uploadsDir = path.resolve(process.cwd(), 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
+const uploadsDir = ensureUploadsDir();
 
 // Supported MIME types and extensions
 const ALLOWED_MIME_TYPES = [
@@ -74,9 +71,14 @@ const fileFilter = (req, file, cb) => {
   }
 };
 
+const MAX_UPLOAD_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
+
 export const upload = multer({
   storage,
   fileFilter,
+  limits: {
+    fileSize: MAX_UPLOAD_SIZE_BYTES,
+  },
 });
 
 /**

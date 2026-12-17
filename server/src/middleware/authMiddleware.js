@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { errorResponse } from '../utils/responseWrapper.js';
 import { User } from '../models/User.js';
+import { getJwtSecret } from '../utils/jwt.js';
 
 export const requireAuth = async (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -12,8 +13,7 @@ export const requireAuth = async (req, res, next) => {
   const token = authHeader.split(' ')[1];
 
   try {
-    const jwtSecret = process.env.JWT_SECRET || 'docify_jwt_super_secret_production_ready_key_987654321';
-    const decoded = jwt.verify(token, jwtSecret);
+    const decoded = jwt.verify(token, getJwtSecret());
 
     // Attach basic decoded payload
     req.user = decoded;
@@ -29,6 +29,30 @@ export const requireAuth = async (req, res, next) => {
   } catch (error) {
     return errorResponse(res, 'Invalid, expired, or malformed authentication token', 401, error);
   }
+};
+
+/**
+ * Attaches req.user and req.currentUser if a valid Bearer token is provided,
+ * otherwise proceeds without error (for endpoints supporting both public & authenticated users).
+ */
+export const optionalAuth = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return next();
+  }
+
+  const token = authHeader.split(' ')[1];
+  try {
+    const decoded = jwt.verify(token, getJwtSecret());
+    const user = await User.findById(decoded.id || decoded._id).select('-password');
+    if (user) {
+      req.user = decoded;
+      req.currentUser = user;
+    }
+  } catch {
+    // Ignore invalid/expired optional token and continue as anonymous
+  }
+  return next();
 };
 
 export default requireAuth;

@@ -1,5 +1,6 @@
 import path from 'path';
 import fs from 'fs';
+import { resolveUploadPath } from '../utils/paths.js';
 import { Document } from '../models/Document.js';
 import { Summary } from '../models/Summary.js';
 import { parseDocument } from '../services/documentParserService.js';
@@ -68,7 +69,7 @@ export const getOrGenerateSummary = async (req, res) => {
     let textToSummarize = (document.extractedText || '').trim();
     if (textToSummarize.length < 50) {
       console.log(`[DocumentAiController] Document "${document.originalName}" (${id}) has minimal text (${textToSummarize.length} chars). Re-parsing with OCR on disk...`);
-      const filePath = path.resolve(process.cwd(), 'uploads', document.fileName);
+      const filePath = resolveUploadPath(document.fileName);
       if (fs.existsSync(filePath)) {
         try {
           const reParsed = await parseDocument(filePath, document.mimeType, document.originalName);

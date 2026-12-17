@@ -1,11 +1,12 @@
 import fs from 'fs/promises';
 import path from 'path';
+import { ensureUploadsDir } from '../utils/paths.js';
 
 /**
  * Cleanup files older than maxAgeMs in the server/uploads directory
  */
 export const cleanupUploads = async (maxAgeMs = 24 * 60 * 60 * 1000) => {
-  const uploadsDir = path.resolve(process.cwd(), 'uploads');
+  const uploadsDir = ensureUploadsDir();
   const now = Date.now();
 
   try {

@@ -9,10 +9,10 @@ import { Quiz } from '../models/Quiz.js';
 import { successResponse, errorResponse } from '../utils/responseWrapper.js';
 import { logActivity } from '../services/loggerService.js';
 import { sendRegistrationEmail, sendRegistrationOtpEmail, sendPasswordResetOtpEmail } from '../services/mailService.js';
+import { getJwtSecret } from '../utils/jwt.js';
 
 const hashOtp = (otp) => crypto.createHash('sha256').update(String(otp)).digest('hex');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'docify_jwt_super_secret_production_ready_key_987654321';
 const JWT_EXPIRES_IN = '7d';
 
 /**
@@ -26,7 +26,7 @@ const generateToken = (user) => {
       role: user.role,
       name: user.name,
     },
-    JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: JWT_EXPIRES_IN }
   );
 };
@@ -186,36 +186,15 @@ export const login = async (req, res) => {
     }
 
     const normalizedEmail = email.toLowerCase().trim();
-    let user = await User.findOne({ email: normalizedEmail });
+    const user = await User.findOne({ email: normalizedEmail });
 
-    // Ensure default super admin account (admin@docify.com / Admin@123) always works
-    if (normalizedEmail === 'admin@docify.com' && password === 'Admin@123') {
-      if (!user) {
-        user = await User.create({
-          name: 'Docify Super Admin',
-          email: 'admin@docify.com',
-          password: 'Admin@123',
-          role: 'super_admin',
-          preferredLanguage: 'en',
-          theme: 'dark',
-        });
-      } else {
-        const isMatch = await user.comparePassword(password);
-        if (!isMatch || user.role !== 'super_admin') {
-          user.password = password;
-          user.role = 'super_admin';
-          await user.save();
-        }
-      }
-    } else {
-      if (!user) {
-        return errorResponse(res, 'Invalid email or password', 401);
-      }
+    if (!user) {
+      return errorResponse(res, 'Invalid email or password', 401);
+    }
 
-      const isMatch = await user.comparePassword(password);
-      if (!isMatch) {
-        return errorResponse(res, 'Invalid email or password', 401);
-      }
+    const isMatch = await user.comparePassword(password);
+    if (!isMatch) {
+      return errorResponse(res, 'Invalid email or password', 401);
     }
 
     const token = generateToken(user);
@@ -250,31 +229,19 @@ export const login = async (req, res) => {
  */
 export const guestLogin = async (req, res) => {
   try {
-    const guestEmail = 'guest@docify.demo';
-    let user = await User.findOne({ email: guestEmail });
+    // Create an isolated guest account per session so concurrent guests do not wipe each other's data
+    const guestId = crypto.randomUUID().slice(0, 12);
+    const guestEmail = `guest_${guestId}@docify.demo`;
+    const guestPassword = crypto.randomBytes(24).toString('hex');
 
-    if (!user) {
-      user = await User.create({
-        name: 'Guest Explorer',
-        email: guestEmail,
-        password: 'GuestPassword123!',
-        role: 'user',
-        preferredLanguage: 'en',
-        theme: 'dark',
-      });
-    } else {
-      // Clear any previous guest uploads/history so every guest session starts fresh
-      await Promise.all([
-        Document.deleteMany({ userId: user._id }),
-        Dataset.deleteMany({ userId: user._id }),
-        History.deleteMany({ userId: user._id }),
-        Quiz.deleteMany({ userId: user._id }),
-      ]);
-      if (user.storageUsedBytes !== 0) {
-        user.storageUsedBytes = 0;
-        await user.save();
-      }
-    }
+    const user = await User.create({
+      name: 'Guest Explorer',
+      email: guestEmail,
+      password: guestPassword,
+      role: 'user',
+      preferredLanguage: 'en',
+      theme: 'dark',
+    });
 
     const token = generateToken(user);
 

@@ -8,8 +8,9 @@ import { ActivityLog } from '../models/ActivityLog.js';
 import { History } from '../models/History.js';
 import { logActivity } from '../services/loggerService.js';
 import { successResponse, errorResponse } from '../utils/responseWrapper.js';
+import { ensureUploadsDir } from '../utils/paths.js';
 
-const uploadsDir = path.resolve(process.cwd(), 'uploads');
+const uploadsDir = ensureUploadsDir();
 
 /**
  * Calculates current disk size in uploads directory

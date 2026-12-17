@@ -2,6 +2,7 @@ import path from 'path';
 import fs from 'fs';
 import * as XLSX from 'xlsx';
 import Papa from 'papaparse';
+import { ensureUploadsDir } from '../utils/paths.js';
 import { Dataset } from '../models/Dataset.js';
 import { Document } from '../models/Document.js';
 import { History } from '../models/History.js';
@@ -128,7 +129,7 @@ export const uploadDataset = async (req, res) => {
     const profiling = profileData(rows);
 
     // Save full data to a dedicated JSON file in uploads directory for high-speed operations
-    const uploadsDir = path.resolve(process.cwd(), 'uploads');
+    const uploadsDir = ensureUploadsDir();
     const diskDataFilename = `data-${Date.now()}-${path.basename(originalName, path.extname(originalName))}.json`;
     fullDataFilePath = path.join(uploadsDir, diskDataFilename);
     fs.writeFileSync(fullDataFilePath, JSON.stringify(rows), 'utf8');

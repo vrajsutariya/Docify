@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/authMiddleware.js';
+import { requireAuth, optionalAuth } from '../middleware/authMiddleware.js';
 import {
   createQuiz,
   getQuizById,
@@ -24,11 +24,8 @@ router.get('/share/:shareId', getQuizByShareId);
 // 4. Export Quiz sheet (Public/Protected)
 router.get('/:id/export', exportQuiz);
 
-// 5. Submit Quiz Attempt (Protected - Optional auth handled gracefully)
-router.post('/:id/attempt', (req, res, next) => {
-  // Try requireAuth, if fails still allow attempt with null userId for public quiz takers
-  requireAuth(req, res, () => next()).catch(() => next());
-}, submitQuizAttempt);
+// 5. Submit Quiz Attempt (Optional auth: supports both logged-in users and public quiz takers)
+router.post('/:id/attempt', optionalAuth, submitQuizAttempt);
 
 // 6. Update Flashcard Box Progress (Protected)
 router.post('/:id/flashcards/progress', requireAuth, updateFlashcardProgress);
