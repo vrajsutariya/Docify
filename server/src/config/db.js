@@ -1,11 +1,8 @@
 import mongoose from 'mongoose';
-import tls from 'tls';
+import net from 'net';
 
-// Ensure Node.js 24 OpenSSL 3.5 uses TLS 1.2 for reliable MongoDB Atlas handshakes
-tls.DEFAULT_MAX_VERSION = 'TLSv1.2';
-
-const LOCAL_MONGO_URI = process.env.LOCAL_MONGO_URI || 'mongodb://127.0.0.1:27017/docify';
-const PRIMARY_MONGO_URI = process.env.MONGO_URI || LOCAL_MONGO_URI;
+// Avoid Node.js 24 Happy Eyeballs race conditions with Atlas SRV hosts
+net.setDefaultAutoSelectFamily(false);
 
 let isLifecycleInitialized = false;
 let isConnectedAndReady = false;
@@ -49,8 +46,8 @@ export const initMongooseLifecycleListeners = () => {
 };
 
 /**
- * Establishes stable MongoDB connection with automatic fallback.
- * Validates connection state and handles TLS options properly on Node.js 24.
+ * Establishes a mandatory MongoDB Atlas connection using MONGO_URI.
+ * Automatic fallback to Local MongoDB is disabled so application data is never split.
  */
 export const connectDB = async () => {
   initMongooseLifecycleListeners();
@@ -60,62 +57,53 @@ export const connectDB = async () => {
     return mongoose.connection;
   }
 
+  const primaryTarget = process.env.MONGO_URI?.trim();
+  if (!primaryTarget) {
+    throw new Error(
+      'MONGO_URI is not configured in environment variables. MongoDB Atlas connection is required.'
+    );
+  }
+
   const baseOptions = {
-    serverSelectionTimeoutMS: 5000,
-    connectTimeoutMS: 5000,
+    serverSelectionTimeoutMS: 10000,
+    connectTimeoutMS: 10000,
     socketTimeoutMS: 45000,
-    maxPoolSize: 10,
-    minPoolSize: 2,
+    maxPoolSize: 3,
+    family: 4,
+    retryWrites: true,
+    retryReads: true,
     autoIndex: true,
   };
 
-  const primaryTarget = PRIMARY_MONGO_URI;
-  const isAtlas = primaryTarget.includes('mongodb+srv') || primaryTarget.includes('mongodb.net');
-  const targetOptions = isAtlas
-    ? {
-        ...baseOptions,
-        tls: true,
-        family: 4,
-      }
-    : baseOptions;
+  const masked = primaryTarget.replace(/:([^:@]{1,})@/, ':****@');
+  const maxAttempts = 4;
 
-  try {
-    const masked = primaryTarget.replace(/:([^:@]{4})[^:@]*@/, ':****@');
-    console.log(`🔌 Connecting to primary database: ${masked}`);
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      console.log(`🔌 Connecting to MongoDB Atlas (attempt ${attempt}/${maxAttempts}): ${masked}`);
 
-    await mongoose.connect(primaryTarget, targetOptions);
-    await mongoose.connection.db.admin().ping();
+      await mongoose.connect(primaryTarget, baseOptions);
+      await mongoose.connection.db.admin().ping();
 
-    isConnectedAndReady = true;
-    console.log('===============================================');
-    console.log(`✅ MongoDB Connected Successfully: ${mongoose.connection.name} (${mongoose.connection.host})`);
-    console.log('===============================================');
-    return mongoose.connection;
-  } catch (primaryErr) {
-    console.warn(`⚠️ Primary MongoDB unavailable (${primaryErr.message}).`);
-
-    if (primaryTarget !== LOCAL_MONGO_URI) {
-      console.log(`🔄 Switching cleanly to local MongoDB: ${LOCAL_MONGO_URI}...`);
-      try {
+      isConnectedAndReady = true;
+      console.log('===============================================');
+      console.log(`✅ MongoDB Connected Successfully: ${mongoose.connection.name} (${mongoose.connection.host})`);
+      console.log('===============================================');
+      return mongoose.connection;
+    } catch (primaryErr) {
+      if (attempt < maxAttempts) {
+        console.warn(`⚠️ MongoDB Atlas connection attempt ${attempt} failed (${primaryErr.message}). Retrying...`);
         if (mongoose.connection.readyState !== 0) {
           await mongoose.disconnect().catch(() => {});
         }
-
-        await mongoose.connect(LOCAL_MONGO_URI, baseOptions);
-        await mongoose.connection.db.admin().ping();
-
-        isConnectedAndReady = true;
-        console.log('===============================================');
-        console.log(`✅ Local MongoDB Connected & Ready: ${mongoose.connection.name} (${mongoose.connection.host})`);
-        console.log('===============================================');
-        return mongoose.connection;
-      } catch (localErr) {
-        console.error('❌ Local MongoDB fallback failed:', localErr.message);
-        throw localErr;
+        await new Promise((r) => setTimeout(r, 1500));
+        continue;
       }
-    }
 
-    throw primaryErr;
+      console.error(`❌ MongoDB Atlas connection failed: ${primaryErr.message}`);
+      console.error('🛑 Automatic fallback to Local MongoDB is disabled. Stopping server startup.');
+      throw primaryErr;
+    }
   }
 };
 
