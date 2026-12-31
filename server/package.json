@@ -27,7 +27,6 @@
     "pdf-lib": "^1.17.1",
     "pdf-parse": "^2.4.5",
     "qrcode": "^1.5.4",
-    "resend": "^6.51.3",
     "sharp": "^0.35.5",
     "tesseract.js": "^7.0.0",
     "xlsx": "^0.18.5"

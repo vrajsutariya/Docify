@@ -1,46 +1,41 @@
-import { Resend } from 'resend';
-
-let resendClient = null;
+const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
 
 /**
- * Lazily create and cache the Resend client.
- */
-const getResendClient = () => {
-  if (resendClient) return resendClient;
-
-  const apiKey = process.env.RESEND_API_KEY;
-
-  if (!apiKey) {
-    throw new Error('Email service is not configured. Missing RESEND_API_KEY.');
-  }
-
-  resendClient = new Resend(apiKey);
-  return resendClient;
-};
-
-/**
- * Build the sender address using RESEND_FROM_EMAIL (defaults to Resend sandbox address).
- */
-const getFromAddress = (senderName = 'Docify') => {
-  const fromEmail = (process.env.RESEND_FROM_EMAIL || 'onboarding@resend.dev').trim();
-  return fromEmail.includes('<') ? fromEmail : `${senderName} <${fromEmail}>`;
-};
-
-/**
- * Send an email through the Resend HTTPS API.
+ * Send an email through the Brevo v3 Transactional Email HTTPS API.
+ * Works on Render Free tier (port 443) and requires no custom domain —
+ * just a verified sender email in Brevo.
  */
 const sendEmail = async ({ senderName = 'Docify', to, subject, text, html }) => {
-  const resend = getResendClient();
-  const { data, error } = await resend.emails.send({
-    from: getFromAddress(senderName),
-    to: Array.isArray(to) ? to : [to],
-    subject,
-    text,
-    html,
+  const apiKey = process.env.BREVO_API_KEY;
+  const senderEmail = (process.env.BREVO_SENDER_EMAIL || '').trim();
+
+  if (!apiKey || !senderEmail) {
+    throw new Error('Email service is not configured. Missing BREVO_API_KEY or BREVO_SENDER_EMAIL.');
+  }
+
+  const recipients = (Array.isArray(to) ? to : [to]).map((email) => ({ email }));
+
+  const response = await fetch(BREVO_API_URL, {
+    method: 'POST',
+    headers: {
+      accept: 'application/json',
+      'api-key': apiKey,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({
+      sender: { name: senderName, email: senderEmail },
+      to: recipients,
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }),
+    signal: AbortSignal.timeout(15000),
   });
 
-  if (error) {
-    throw new Error(error.message || 'Failed to send email via Resend.');
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data?.message || `Brevo API error (${response.status}): ${response.statusText}`);
   }
 
   return data;
