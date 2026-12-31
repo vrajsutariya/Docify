@@ -54,10 +54,24 @@ api.interceptors.response.use(
     }
 
     let message = serverMessage || error.message || 'An unexpected error occurred.';
+    const requestUrl = error.config?.url || '';
+    const isAuthRequest = requestUrl.includes('/auth/');
+    const isDocumentRequest =
+      requestUrl.includes('/documents') ||
+      requestUrl.includes('/ocr') ||
+      requestUrl.includes('/tools') ||
+      requestUrl.includes('/data');
+
     if (error.code === 'ECONNABORTED' || (error.message && error.message.toLowerCase().includes('timeout'))) {
-      message = 'Document processing timed out. Large or scanned PDFs may take longer to process. Please retry or upload an optimized PDF.';
+      if (isAuthRequest) {
+        message = 'Request timed out while contacting the server. Please try again.';
+      } else if (isDocumentRequest) {
+        message = 'Document processing timed out. Large or scanned PDFs may take longer to process. Please retry or upload an optimized PDF.';
+      } else {
+        message = 'Request timed out. Please try again.';
+      }
     } else if (error.code === 'ERR_NETWORK' || message === 'Network Error') {
-      message = 'Backend API server unreachable (http://localhost:5000). Please ensure server is running.';
+      message = 'Unable to reach the server. Please check your connection and try again.';
     }
 
     const errorPayload = {
