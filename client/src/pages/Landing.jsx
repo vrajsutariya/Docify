@@ -203,11 +203,11 @@ export const Landing = () => {
         message="Preparing your workspace"
       />
       {/* 1. Floating Transparent Glass Navigation Bar */}
-      <header className="fixed top-4 inset-x-0 z-50 px-4 sm:px-6 pointer-events-none">
+      <header className="fixed top-3.5 inset-x-0 z-50 px-4 sm:px-6 pointer-events-none">
         <div
           ref={navGlassRef}
           onClick={triggerNavRipple}
-          className={`pointer-events-auto relative overflow-hidden max-w-4xl mx-auto min-h-[60px] py-2 pl-4 sm:pl-5 pr-2.5 rounded-full border backdrop-blur-[20px] transition-all duration-300 flex items-center justify-between gap-3 ${
+          className={`pointer-events-auto relative overflow-hidden max-w-4xl mx-auto min-h-[48px] py-1.5 pl-4 pr-1.5 rounded-full border backdrop-blur-[20px] transition-all duration-300 flex items-center justify-between gap-2.5 ${
             scrolled
               ? 'bg-white/80 dark:bg-white/[0.06] border-light-border/80 dark:border-white/15 shadow-[0_8px_30px_rgba(6,182,212,0.14)]'
               : 'bg-white/65 dark:bg-white/[0.04] border-light-border/60 dark:border-white/10 shadow-[0_6px_24px_rgba(6,182,212,0.08)]'
@@ -216,13 +216,13 @@ export const Landing = () => {
           <BentoSurfaceOverlays rounded="rounded-full" ripples={navRipples} />
 
           {/* Left: Brand Logo */}
-          <Link to="/" className="relative z-20 flex items-center gap-2.5 group shrink-0">
+          <Link to="/" className="relative z-20 flex items-center gap-2 group shrink-0">
             <DocifyLogo
               size="sm"
               variant="icon"
               animated={true}
               withGlow={true}
-              className="w-8 h-8 group-hover:scale-110 transition-transform duration-300"
+              className="w-7 h-7 group-hover:scale-110 transition-transform duration-300"
             />
             <div className="flex items-center gap-1.5">
               <span className="font-heading font-extrabold text-base sm:text-lg tracking-tight text-light-heading dark:text-dark-heading">
@@ -235,7 +235,7 @@ export const Landing = () => {
           </Link>
 
           {/* Center: Navigation Links */}
-          <nav className="relative z-20 hidden md:flex items-center gap-1">
+          <nav className="relative z-20 hidden md:flex items-center gap-0.5">
             {navLinks.map((item) => {
               const isActive = activeNav === item.href;
               return (
@@ -243,14 +243,14 @@ export const Landing = () => {
                   key={item.href}
                   href={item.href}
                   onClick={() => setActiveNav(item.href)}
-                  className={`relative px-4 py-2 rounded-full text-[13px] font-semibold transition-all duration-200 whitespace-nowrap ${
+                  className={`relative px-3.5 py-1.5 rounded-full text-[12.5px] font-semibold transition-all duration-200 whitespace-nowrap ${
                     isActive
                       ? 'bg-black/10 dark:bg-white/15 text-light-heading dark:text-white shadow-xs'
                       : 'text-light-body dark:text-slate-300 hover:text-light-heading dark:hover:text-white hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
                   {isActive && (
-                    <span className="absolute -top-2 left-1/2 -translate-x-1/2 w-10 sm:w-12 h-[3px] rounded-full bg-accent dark:bg-white shadow-[0_0_12px_rgba(34,211,238,0.95)]" />
+                    <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-10 sm:w-12 h-[3px] rounded-full bg-accent dark:bg-white shadow-[0_0_12px_rgba(34,211,238,0.95)]" />
                   )}
                   {item.label}
                 </a>
@@ -262,13 +262,13 @@ export const Landing = () => {
           <div className="relative z-20 flex items-center gap-1.5 shrink-0">
             {isAuthenticated && !isGuest ? (
               <Link to="/dashboard">
-                <Button variant="primary" size="sm" rightIcon={ArrowRight} className="rounded-full px-4 py-2 text-xs sm:text-[13px]">
+                <Button variant="primary" size="sm" rightIcon={ArrowRight} className="rounded-full px-3.5 py-1.5 text-xs">
                   {t('app.ctaDashboard', 'Open Dashboard')}
                 </Button>
               </Link>
             ) : (
               <Link to="/register">
-                <Button variant="primary" size="sm" rightIcon={ArrowRight} className="rounded-full px-4 py-2 text-xs sm:text-[13px]">
+                <Button variant="primary" size="sm" rightIcon={ArrowRight} className="rounded-full px-3.5 py-1.5 text-xs">
                   {t('auth.register', 'Register')}
                 </Button>
               </Link>
@@ -278,7 +278,7 @@ export const Landing = () => {
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
-              className="md:hidden p-2 rounded-full border border-light-border/60 dark:border-white/10 bg-white/40 dark:bg-white/5 text-light-heading dark:text-white hover:border-accent transition-colors"
+              className="md:hidden p-1.5 rounded-full border border-light-border/60 dark:border-white/10 bg-white/40 dark:bg-white/5 text-light-heading dark:text-white hover:border-accent transition-colors"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
@@ -321,7 +321,7 @@ export const Landing = () => {
       </header>
 
       {/* 2. Hero Section */}
-      <section className="relative overflow-hidden pt-32 pb-20 sm:pt-36 sm:pb-28 z-10">
+      <section className="relative overflow-hidden pt-28 pb-20 sm:pt-32 sm:pb-28 z-10">
         {/* Subtle background glow */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-accent/10 blur-[120px] rounded-full pointer-events-none" />
 
