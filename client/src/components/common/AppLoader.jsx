@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { useTheme } from '../../context/ThemeContext';
-import { DocifyLogo } from './DocifyLogo';
 
 const DEFAULT_MESSAGES = [
   'Preparing your workspace',
@@ -9,10 +8,10 @@ const DEFAULT_MESSAGES = [
 ];
 
 /**
- * Minimal, theme-aware full-screen loader for Docify.
- * Features a subtle radial glow behind the logo, a 2px hairline progress bar
- * with a travelling cyan streak, 450ms minimum display, 100% completion handoff,
- * reduced-motion support, and an 8-second timeout fallback.
+ * Full-screen theme-aware brand loader for Docify.
+ * Features an SVG path-drawing hexagonal aperture logo with breathing pulse,
+ * ambient cyan glow, staggered letter reveal for "DOCIFY", and a sweeping
+ * hairline progress bar — preserving completion handoff and timeout retry.
  */
 export const AppLoader = ({
   isVisible = false,
@@ -96,8 +95,8 @@ export const AppLoader = ({
         timersRef.current.fadeTimer = setTimeout(() => {
           setPhase('done');
           if (onCompleteRef.current) onCompleteRef.current();
-        }, 150);
-      }, 80);
+        }, 180);
+      }, 100);
     };
 
     if (waitMs > 0) {
@@ -127,19 +126,97 @@ export const AppLoader = ({
     }
   };
 
+  // Path drawing and filling animations (inspired by PageLoader reference)
+  const pathVariants = {
+    hidden: {
+      pathLength: 0,
+      fillOpacity: 0,
+    },
+    visible: {
+      pathLength: 1,
+      fillOpacity: 1,
+      transition: {
+        pathLength: {
+          duration: 2,
+          ease: 'easeInOut',
+          repeat: Infinity,
+          repeatType: 'mirror',
+        },
+        fillOpacity: {
+          duration: 2,
+          ease: 'easeInOut',
+          repeat: Infinity,
+          repeatType: 'mirror',
+        },
+      },
+    },
+  };
+
+  const lineVariants = {
+    hidden: {
+      pathLength: 0,
+      opacity: 0.25,
+    },
+    visible: {
+      pathLength: 1,
+      opacity: 1,
+      transition: {
+        duration: 2,
+        ease: 'easeInOut',
+        repeat: Infinity,
+        repeatType: 'mirror',
+      },
+    },
+  };
+
+  const logoContainerVariants = {
+    animate: {
+      scale: [0.95, 1.05, 0.95],
+      transition: {
+        duration: 2.5,
+        ease: 'easeInOut',
+        repeat: Infinity,
+      },
+    },
+  };
+
+  const textContainerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.08,
+        delayChildren: 0.2,
+      },
+    },
+  };
+
+  const letterVariants = {
+    hidden: { opacity: 0, y: 12, filter: 'blur(2px)' },
+    visible: {
+      opacity: 1,
+      y: 0,
+      filter: 'blur(0px)',
+      transition: {
+        type: 'spring',
+        stiffness: 90,
+        damping: 12,
+      },
+    },
+  };
+
+  const brandName = 'DOCIFY';
   const accent = isDark ? '#22D3EE' : '#06B6D4';
-  const streakColor = isDark ? '#67E8F9' : '#22D3EE';
-  const trackColor = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.10)';
+  const secondaryStroke = isDark ? '#67E8F9' : '#0284C7';
+  const bgGradient = isDark
+    ? 'radial-gradient(circle at center, #082029 0%, #02080d 100%)'
+    : 'radial-gradient(circle at center, #f0fdff 0%, #e0f7fa 100%)';
+  const trackColor = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(6, 182, 212, 0.16)';
   const currentStatus = messages[msgIndex] || messages[0];
 
   const isCompleting = phase === 'completing' || phase === 'fading' || phase === 'done';
-  const targetScale = isCompleting ? 1 : 0.85;
-  const ariaProgress = isCompleting ? 100 : 85;
+  const ariaProgress = isCompleting ? 100 : 65;
   const shouldShow = isVisible && phase !== 'done';
-
-  const glowBackground = isDark
-    ? 'radial-gradient(circle, rgba(34, 211, 238, 0.18) 0%, rgba(34, 211, 238, 0) 70%)'
-    : 'radial-gradient(circle, rgba(6, 182, 212, 0.12) 0%, rgba(6, 182, 212, 0) 70%)';
 
   return (
     <AnimatePresence>
@@ -153,163 +230,224 @@ export const AppLoader = ({
             duration: phase === 'fading' ? 0.25 : 0.15,
             ease: 'easeInOut',
           }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-gradient-to-br from-cyan-50 via-cyan-100/80 to-teal-50 dark:from-[#021218] dark:via-[#041E28] dark:to-[#03151C] px-6 overflow-hidden select-none"
+          role="progressbar"
+          aria-valuenow={ariaProgress}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Loading page content"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            width: '100vw',
+            height: '100vh',
+            backgroundImage: bgGradient,
+            backgroundColor: isDark ? '#02080d' : '#f0fdff',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            alignItems: 'center',
+            zIndex: 9999,
+            overflow: 'hidden',
+          }}
+          className="select-none px-6"
         >
-          <div className="flex flex-col items-center justify-center text-center w-full max-w-xs">
-            {/* 1. Large Docify Logo Mark with Rotating Cyber-Orbital Rings & Cyan Glow */}
-            <div className="relative mb-6 flex items-center justify-center">
-              {!shouldReduceMotion && (
-                <>
-                  {/* Outer Rotating Cyber Ring */}
-                  <motion.div
-                    aria-hidden="true"
-                    animate={{ rotate: 360 }}
-                    transition={{ repeat: Infinity, duration: 4, ease: 'linear' }}
-                    className="pointer-events-none absolute w-36 h-36 rounded-full border border-dashed border-cyan-400/45 dark:border-cyan-400/55"
-                  />
-
-                  {/* Counter-Rotating Orbital Ring */}
-                  <motion.div
-                    aria-hidden="true"
-                    animate={{ rotate: -360 }}
-                    transition={{ repeat: Infinity, duration: 6, ease: 'linear' }}
-                    className="pointer-events-none absolute w-36 h-36 sm:w-40 sm:h-40 scale-110 rounded-full border border-cyan-500/25 dark:border-cyan-300/35"
-                  />
-
-                  {/* Ambient Cyan Glow */}
-                  <motion.div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -z-10 w-[260px] h-[260px] rounded-full blur-[40px]"
-                    style={{ background: glowBackground }}
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={
-                      phase === 'fading'
-                        ? { opacity: 0, scale: 0.95 }
-                        : {
-                            scale: [0.92, 1.08, 0.92],
-                            opacity: [0.2, 1, 0.2],
-                          }
-                    }
-                    transition={
-                      phase === 'fading'
-                        ? { duration: 0.25, ease: 'easeOut' }
-                        : {
-                            duration: 0.85,
-                            ease: 'easeInOut',
-                            repeat: Infinity,
-                          }
-                    }
-                  />
-                </>
-              )}
-
-              <div className="relative z-10">
-                <DocifyLogo size="3xl" variant="icon" animated={true} withGlow={true} />
-              </div>
-            </div>
-
-            {/* 2. Wordmark */}
-            <div className="mb-2 inline-flex items-baseline justify-center gap-2">
-              <span className="font-heading text-xl font-semibold tracking-tight text-zinc-900 dark:text-white">
-                Doc<span style={{ color: accent }}>ify</span>
-              </span>
-              <span className="font-mono text-[11px] font-medium uppercase tracking-widest text-zinc-500 dark:text-zinc-400">
-                AI Suite
-              </span>
-            </div>
-
-            {/* 3. Short Status Line */}
-            <div className="h-5 flex items-center justify-center" aria-live="polite">
-              <AnimatePresence mode="wait">
-                <motion.p
-                  key={currentStatus}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.18, ease: 'easeInOut' }}
-                  className="text-sm text-zinc-500 dark:text-zinc-400 font-normal truncate max-w-full"
-                >
-                  {currentStatus}
-                </motion.p>
-              </AnimatePresence>
-            </div>
-
-            {/* 4. Hairline Loading Bar (2px, 120px mobile / 140px desktop, 20px below) */}
+          {/* Dynamic theme glow background element */}
+          {!shouldReduceMotion && (
             <motion.div
-              role="progressbar"
-              aria-valuenow={ariaProgress}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label="Loading workspace"
-              animate={{ opacity: phase === 'fading' ? 0 : 1 }}
-              transition={{ duration: 0.3, ease: 'easeOut' }}
-              className="relative w-[96px] sm:w-[112px] h-[2px] mt-4 rounded-full overflow-hidden"
-              style={{ backgroundColor: trackColor }}
+              aria-hidden="true"
+              animate={{
+                scale: [1, 1.25, 1],
+                opacity: isDark ? [0.12, 0.24, 0.12] : [0.14, 0.26, 0.14],
+              }}
+              transition={{
+                duration: 3.5,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+              style={{
+                position: 'absolute',
+                width: '280px',
+                height: '280px',
+                borderRadius: '50%',
+                backgroundColor: accent,
+                filter: 'blur(75px)',
+                zIndex: 1,
+                pointerEvents: 'none',
+              }}
+            />
+          )}
+
+          <div
+            style={{
+              position: 'relative',
+              zIndex: 2,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+            }}
+          >
+            {/* Docify Hexagonal SVG Logo with path draw & fill animation */}
+            <motion.svg
+              variants={shouldReduceMotion ? undefined : logoContainerVariants}
+              animate={shouldReduceMotion ? undefined : 'animate'}
+              width="92"
+              height="92"
+              viewBox="0 0 100 100"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              style={{
+                filter: isDark
+                  ? 'drop-shadow(0 0 12px rgba(34, 211, 238, 0.42))'
+                  : 'drop-shadow(0 0 10px rgba(6, 182, 212, 0.30))',
+              }}
             >
-              {/* Primary Cyan Fill (scaleX only for smooth transform animation) */}
-              {shouldReduceMotion ? (
-                <motion.div
-                  className="h-full w-full rounded-full"
+              {/* Outer Hexagonal Ring Path */}
+              <motion.path
+                d="M50 6 L88.1 28 L88.1 72 L50 94 L11.9 72 L11.9 28 Z M50 26 L29.2 38 L29.2 62 L50 74 L70.8 62 L70.8 38 Z"
+                fillRule="evenodd"
+                clipRule="evenodd"
+                fill={accent}
+                stroke={accent}
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+                variants={shouldReduceMotion ? undefined : pathVariants}
+                initial={shouldReduceMotion ? undefined : 'hidden'}
+                animate={shouldReduceMotion ? undefined : 'visible'}
+              />
+
+              {/* Top Ribbon Sweep Accent */}
+              <motion.path
+                d="M11.9 28 L50 6 L88.1 28 L70.8 38 L50 26 L29.2 38 Z"
+                fill={secondaryStroke}
+                stroke={secondaryStroke}
+                strokeWidth="1.2"
+                strokeLinejoin="round"
+                variants={shouldReduceMotion ? undefined : pathVariants}
+                initial={shouldReduceMotion ? undefined : 'hidden'}
+                animate={shouldReduceMotion ? undefined : 'visible'}
+              />
+
+              {/* Inner Analytics Bars */}
+              <motion.path
+                d="M37.5 66 V56 M43.5 66 V50 M50 66 V54 M56.5 66 V48 M62.5 66 V43"
+                stroke={accent}
+                strokeWidth="2.8"
+                strokeLinecap="round"
+                variants={shouldReduceMotion ? undefined : lineVariants}
+                initial={shouldReduceMotion ? undefined : 'hidden'}
+                animate={shouldReduceMotion ? undefined : 'visible'}
+              />
+
+              {/* Ascending Trend Line */}
+              <motion.path
+                d="M37 51 L45 43 L53.5 47 L63 38"
+                stroke={isDark ? '#A5F3FC' : '#0E7490'}
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                variants={shouldReduceMotion ? undefined : lineVariants}
+                initial={shouldReduceMotion ? undefined : 'hidden'}
+                animate={shouldReduceMotion ? undefined : 'visible'}
+              />
+            </motion.svg>
+
+            {/* Text Container with staggered letter reveal */}
+            <motion.div
+              variants={shouldReduceMotion ? undefined : textContainerVariants}
+              initial={shouldReduceMotion ? undefined : 'hidden'}
+              animate={shouldReduceMotion ? undefined : 'visible'}
+              className="font-heading"
+              style={{
+                marginTop: '24px',
+                display: 'flex',
+                gap: '6px',
+                fontSize: '17px',
+                fontWeight: 700,
+                color: isDark ? '#f5f5f5' : '#0f172a',
+                letterSpacing: '0.28em',
+                textTransform: 'uppercase',
+              }}
+            >
+              {brandName.split('').map((letter, index) => (
+                <motion.span
+                  key={index}
+                  variants={shouldReduceMotion ? undefined : letterVariants}
                   style={{
-                    transformOrigin: 'left center',
-                    backgroundColor: 'var(--accent-color)',
+                    display: 'inline-block',
+                    color: index >= 3 ? accent : undefined,
                   }}
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: targetScale }}
-                  transition={{
-                    duration: isCompleting ? 0.15 : 0.45,
-                    ease: 'easeOut',
+                >
+                  {letter}
+                </motion.span>
+              ))}
+            </motion.div>
+
+            {/* Custom Progress bar line */}
+            <div
+              style={{
+                width: '136px',
+                height: '2px',
+                backgroundColor: trackColor,
+                borderRadius: '1px',
+                marginTop: '16px',
+                position: 'relative',
+                overflow: 'hidden',
+              }}
+            >
+              {isCompleting ? (
+                <motion.div
+                  initial={{ scaleX: 0.6 }}
+                  animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.16, ease: 'easeOut' }}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    transformOrigin: 'left center',
+                    backgroundColor: accent,
+                    boxShadow: `0 0 8px ${accent}`,
                   }}
                 />
               ) : (
                 <motion.div
-                  className="h-full w-full rounded-full"
-                  style={{
-                    transformOrigin: 'left center',
-                    backgroundColor: 'var(--accent-color)',
-                    boxShadow: isDark
-                      ? '0 0 8px rgba(34, 211, 238, 0.6)'
-                      : '0 0 8px rgba(6, 182, 212, 0.6)',
-                  }}
-                  initial={{ scaleX: 0, opacity: 0.2 }}
                   animate={{
-                    scaleX: targetScale,
-                    opacity: isCompleting ? 1 : [0.2, 1, 0.2],
+                    left: ['-100%', '100%'],
                   }}
-                  transition={
-                    isCompleting
-                      ? { duration: 0.15, ease: 'easeOut' }
-                      : {
-                          scaleX: { delay: 0.05, duration: 0.45, ease: 'easeOut' },
-                          opacity: { duration: 0.5, ease: 'easeInOut', repeat: Infinity },
-                        }
-                  }
+                  transition={{
+                    duration: 1.6,
+                    repeat: Infinity,
+                    ease: 'easeInOut',
+                  }}
+                  style={{
+                    position: 'absolute',
+                    width: '50%',
+                    height: '100%',
+                    background: `linear-gradient(90deg, transparent, ${accent}, transparent)`,
+                  }}
                 />
               )}
+            </div>
 
-              {/* Travelling 30px Lighter Cyan Streak (once during fill, or gentle shimmer if >8s) */}
-              {!shouldReduceMotion && !isCompleting && (
-                <motion.div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-0 left-0 w-[30px] h-full rounded-full"
-                  style={{ backgroundColor: streakColor }}
-                  initial={{ x: -30, opacity: 0 }}
-                  animate={
-                    timedOut
-                      ? { x: [-30, 140], opacity: [0, 0.85, 0] }
-                      : { x: [-30, 140], opacity: [0, 1, 1, 0] }
-                  }
-                  transition={
-                    timedOut
-                      ? { duration: 1.0, ease: 'easeInOut', repeat: Infinity }
-                      : { delay: 0.1, duration: 0.6, ease: 'easeInOut' }
-                  }
-                />
-              )}
-            </motion.div>
+            {/* Subtle Status Message */}
+            {currentStatus && (
+              <div className="h-5 mt-3.5 flex items-center justify-center" aria-live="polite">
+                <AnimatePresence mode="wait">
+                  <motion.p
+                    key={currentStatus}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.18, ease: 'easeInOut' }}
+                    className="text-xs sm:text-[13px] text-zinc-500 dark:text-zinc-400 font-normal tracking-wide"
+                  >
+                    {currentStatus}
+                  </motion.p>
+                </AnimatePresence>
+              </div>
+            )}
 
-            {/* 5. Reserved Timeout Fallback Slot (> 8 seconds) */}
-            <div className="h-10 mt-3 flex flex-col items-center justify-center">
+            {/* Reserved Timeout Fallback Slot (> 8 seconds) */}
+            <div className="h-8 mt-2 flex flex-col items-center justify-center">
               <AnimatePresence>
                 {timedOut && !isCompleting && (
                   <motion.div
