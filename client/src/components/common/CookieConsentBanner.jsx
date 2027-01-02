@@ -53,18 +53,18 @@ export const CookieConsentBanner = () => {
           transition={{ duration: 0.25, ease: 'easeOut' }}
           className="fixed bottom-4 inset-x-4 sm:left-auto sm:right-5 sm:max-w-md z-[80]"
         >
-          <div className="rounded-2xl border border-light-border/90 dark:border-white/15 bg-white/90 dark:bg-[#0a1419]/92 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.18)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.55)] p-4 sm:p-5 space-y-3.5">
+          <div className="rounded-2xl border border-light-border dark:border-dark-border bg-light-bg/95 dark:bg-dark-surface/95 backdrop-blur-xl shadow-[0_12px_40px_rgba(0,0,0,0.14)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.65)] p-4 sm:p-5 space-y-3.5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-cyan-600 dark:text-cyan-400 shrink-0">
+                <div className="p-2 rounded-xl bg-accent/10 border border-accent/25 text-accent-dark dark:text-accent-light shrink-0">
                   <Cookie className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-heading text-sm font-bold text-light-heading dark:text-white leading-tight">
+                  <h3 className="font-heading text-sm font-bold text-light-heading dark:text-dark-heading leading-tight">
                     Cookie &amp; Storage Preferences
                   </h3>
-                  <p className="text-[11px] text-light-body dark:text-slate-400 mt-0.5 flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3 text-cyan-500 shrink-0" />
+                  <p className="text-[11px] text-light-body dark:text-dark-body mt-0.5 flex items-center gap-1">
+                    <ShieldCheck className="w-3 h-3 text-accent shrink-0" />
                     No third-party ad tracking
                   </p>
                 </div>
@@ -73,19 +73,19 @@ export const CookieConsentBanner = () => {
                 type="button"
                 onClick={() => handleChoice('rejected')}
                 aria-label="Close cookie banner"
-                className="p-1 rounded-lg text-light-body dark:text-slate-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
+                className="p-1 rounded-lg text-light-body dark:text-dark-body hover:text-light-heading dark:hover:text-dark-heading hover:bg-black/5 dark:hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-xs text-light-body dark:text-slate-300 leading-relaxed">
+            <p className="text-xs text-light-body dark:text-dark-body leading-relaxed">
               Docify uses essential local storage to keep you signed in and remember your theme and
               language preferences. Accept all to enable enhanced experience features, or reject
               non-essential storage. Read our{' '}
               <a
                 href="/privacy"
-                className="text-cyan-600 dark:text-cyan-400 underline underline-offset-2 hover:opacity-80"
+                className="text-accent-dark dark:text-accent-light underline underline-offset-2 hover:opacity-80"
               >
                 Privacy Policy
               </a>
