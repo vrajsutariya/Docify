@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -27,6 +27,7 @@ import { CosmicOrbitalBackground } from '../components/auth/CosmicOrbitalBackgro
 import { DocifyLogo } from '../components/common/DocifyLogo';
 import { AppLoader } from '../components/common/AppLoader';
 import { ParticleNetworkBackground } from '../components/common/ParticleNetworkBackground';
+import { subscribeServerStatus, getServerStatus } from '../services/serverWakeup';
 
 export const Login = () => {
   const [email, setEmail] = useState('');
@@ -37,6 +38,11 @@ export const Login = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGuestSubmitting, setIsGuestSubmitting] = useState(false);
   const [redirectLoading, setRedirectLoading] = useState({ active: false, message: '' });
+  const [serverStatus, setServerStatus] = useState(() => getServerStatus());
+
+  useEffect(() => {
+    return subscribeServerStatus(setServerStatus);
+  }, []);
 
   // Forgot Password Modal State (3-step OTP flow: 'email' -> 'otp' -> 'reset')
   const [forgotOpen, setForgotOpen] = useState(false);
@@ -311,6 +317,21 @@ export const Login = () => {
                 {t('auth.loginSubtitle', 'Login to your account to continue')}
               </p>
             </div>
+
+            {/* Server Wake-up Notice */}
+            <AnimatePresence>
+              {serverStatus === 'waking' && (
+                <motion.div
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/25 flex items-center gap-2 text-xs text-cyan-600 dark:text-cyan-300"
+                >
+                  <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse shrink-0" />
+                  <span>Starting server, please wait a few seconds…</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* Error Notice */}
             <AnimatePresence>

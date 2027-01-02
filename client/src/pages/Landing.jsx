@@ -29,7 +29,7 @@ import { DocifyLogo } from '../components/common/DocifyLogo';
 import { AppLoader } from '../components/common/AppLoader';
 import { ParticleNetworkBackground } from '../components/common/ParticleNetworkBackground';
 import { LandingFooter } from '../components/layout/LandingFooter';
-import api from '../services/api';
+import { wakeServer } from '../services/serverWakeup';
 
 export const Landing = () => {
   const { isAuthenticated, isGuest, guestLogin } = useAuth();
@@ -55,7 +55,7 @@ export const Landing = () => {
 
   // Wake up Render free-tier backend as soon as someone opens the landing page
   useEffect(() => {
-    api.get('/health', { timeout: 60000 }).catch(() => {});
+    wakeServer();
   }, []);
 
   const navLinks = [

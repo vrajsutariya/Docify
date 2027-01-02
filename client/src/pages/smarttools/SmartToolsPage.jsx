@@ -5,6 +5,7 @@ import { Card } from '../../components/common/Card';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { Modal } from '../../components/common/Modal';
+import { UpgradePlanModal } from '../../components/common/UpgradePlanModal';
 import {
   Scissors,
   Lock,
@@ -58,7 +59,7 @@ import {
   GenericToolWorkspace,
 } from '../../components/smarttools';
 
-const GUEST_FREE_TOOL_IDS = [
+const FREE_TOOL_IDS = [
   'pdf-word',
   'pdf-excel',
   'pdf-images',
@@ -70,12 +71,14 @@ const GUEST_FREE_TOOL_IDS = [
 
 export const SmartToolsPage = () => {
   const { t } = useLanguage();
-  const { isGuest } = useAuth();
+  const { isGuest, userPlan } = useAuth();
+  const hasAllToolsAccess = !isGuest && ['plus', 'pro'].includes(userPlan);
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeCategory, setActiveCategory] = useState('All Tools');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTool, setSelectedTool] = useState(null);
   const [loginPromptTool, setLoginPromptTool] = useState(null);
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
 
   // Complete 26 Tools Definition across 5 Categories
   const toolsList = [
@@ -366,8 +369,8 @@ export const SmartToolsPage = () => {
     });
 
     return filtered.sort((a, b) => {
-      const idxA = GUEST_FREE_TOOL_IDS.indexOf(a.id);
-      const idxB = GUEST_FREE_TOOL_IDS.indexOf(b.id);
+      const idxA = FREE_TOOL_IDS.indexOf(a.id);
+      const idxB = FREE_TOOL_IDS.indexOf(b.id);
       const isFreeA = idxA !== -1;
       const isFreeB = idxB !== -1;
       if (isFreeA && isFreeB) return idxA - idxB;
@@ -378,8 +381,13 @@ export const SmartToolsPage = () => {
   }, [activeCategory, searchQuery]);
 
   const handleLaunchTool = (tool) => {
-    if (isGuest && !GUEST_FREE_TOOL_IDS.includes(tool.id)) {
-      setLoginPromptTool(tool);
+    const isLocked = !hasAllToolsAccess && !FREE_TOOL_IDS.includes(tool.id);
+    if (isLocked) {
+      if (isGuest) {
+        setLoginPromptTool(tool);
+      } else {
+        setUpgradeModalOpen(true);
+      }
       return;
     }
     setSelectedTool(tool);
@@ -391,15 +399,20 @@ export const SmartToolsPage = () => {
     if (toolParam) {
       const found = toolsList.find((item) => item.id === toolParam);
       if (found) {
-        if (isGuest && !GUEST_FREE_TOOL_IDS.includes(found.id)) {
-          setLoginPromptTool(found);
+        const isLocked = !hasAllToolsAccess && !FREE_TOOL_IDS.includes(found.id);
+        if (isLocked) {
+          if (isGuest) {
+            setLoginPromptTool(found);
+          } else {
+            setUpgradeModalOpen(true);
+          }
         } else {
           setSelectedTool(found);
         }
       }
       setSearchParams({}, { replace: true });
     }
-  }, [searchParams, isGuest, setSearchParams]);
+  }, [searchParams, isGuest, hasAllToolsAccess, setSearchParams]);
 
   // Render the dedicated interactive sub-tool view inside the Modal
   const renderToolWorkspace = () => {
@@ -521,8 +534,8 @@ export const SmartToolsPage = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
         {filteredTools.map((tool) => {
           const ToolIcon = tool.icon;
-          const isFreeTool = GUEST_FREE_TOOL_IDS.includes(tool.id);
-          const isLockedForGuest = isGuest && !isFreeTool;
+          const isFreeTool = FREE_TOOL_IDS.includes(tool.id);
+          const isLocked = !hasAllToolsAccess && !isFreeTool;
           return (
             <motion.div
               key={tool.id}
@@ -535,7 +548,7 @@ export const SmartToolsPage = () => {
               <Card
                 hoverable
                 className={`group h-full flex flex-col justify-between p-5 border border-light-border dark:border-dark-border hover:border-accent hover:shadow-soft dark:hover:shadow-soft-dark transition-all cursor-pointer bg-light-surface dark:bg-dark-surface rounded-2xl ${
-                  isLockedForGuest ? 'opacity-85' : ''
+                  isLocked ? 'opacity-85' : ''
                 }`}
                 onClick={() => handleLaunchTool(tool)}
               >
@@ -545,19 +558,17 @@ export const SmartToolsPage = () => {
                     <div className={`p-2.5 rounded-xl border ${tool.color}`}>
                       <ToolIcon className="w-5 h-5" />
                     </div>
-                    {isGuest ? (
-                      isFreeTool ? (
-                        <Badge variant="success" size="sm" className="text-[10px] uppercase font-mono tracking-wider">
-                          Free
-                        </Badge>
-                      ) : (
-                        <Badge variant="warning" size="sm" icon={Lock} className="text-[10px] uppercase font-mono tracking-wider">
-                          Login
-                        </Badge>
-                      )
-                    ) : (
+                    {hasAllToolsAccess ? (
                       <Badge variant="neutral" size="sm" className="text-[10px] uppercase font-mono tracking-wider">
                         {tool.badge}
+                      </Badge>
+                    ) : isFreeTool ? (
+                      <Badge variant="success" size="sm" className="text-[10px] uppercase font-mono tracking-wider">
+                        Free
+                      </Badge>
+                    ) : (
+                      <Badge variant="warning" size="sm" icon={Lock} className="text-[10px] uppercase font-mono tracking-wider">
+                        Plus
                       </Badge>
                     )}
                   </div>
@@ -584,13 +595,13 @@ export const SmartToolsPage = () => {
                     variant="outline"
                     size="sm"
                     className="w-full justify-between"
-                    rightIcon={isLockedForGuest ? Lock : ArrowRight}
+                    rightIcon={isLocked ? Lock : ArrowRight}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleLaunchTool(tool);
                     }}
                   >
-                    {isLockedForGuest ? 'Must Login' : 'Open Tool'}
+                    {isLocked ? (isGuest ? 'Plus / Login' : 'Upgrade to Plus') : 'Open Tool'}
                   </Button>
                 </div>
               </Card>
@@ -634,22 +645,22 @@ export const SmartToolsPage = () => {
         </div>
       </Modal>
 
-      {/* LOGIN REQUIRED MODAL FOR GUESTS */}
+      {/* LOGIN / PLUS REQUIRED MODAL FOR GUESTS */}
       <Modal
         isOpen={Boolean(loginPromptTool)}
         onClose={() => setLoginPromptTool(null)}
-        title="Login Required"
-        description={`You must log in to use "${loginPromptTool?.name || 'this tool'}".`}
+        title="Plus Plan Required"
+        description={`"${loginPromptTool?.name || 'This tool'}" is available on the Docify Plus & Pro plans.`}
       >
         <div className="py-4 text-center space-y-5">
           <div className="w-12 h-12 mx-auto rounded-2xl bg-accent/10 border border-accent/25 flex items-center justify-center text-accent-dark dark:text-accent-light">
             <Lock className="w-6 h-6" />
           </div>
           <p className="text-xs sm:text-sm text-light-body dark:text-dark-body leading-relaxed">
-            Guest accounts can freely use <strong>PDF ↔ Word</strong>, <strong>PDF ↔ Excel</strong>,{' '}
+            Guest and Free accounts include 7 essential tools: <strong>PDF ↔ Word</strong>, <strong>PDF ↔ Excel</strong>,{' '}
             <strong>JPG/PNG to PDF</strong>, <strong>PDF to PowerPoint</strong>, <strong>HTML to PDF</strong>,{' '}
             <strong>Merge PDF</strong>, and <strong>Split PDF</strong>.
-            Sign in or create a free account to unlock all SmartTools.
+            Sign in and upgrade to <strong>Plus</strong> to unlock all {toolsList.length} SmartTools.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <Link to="/login">
@@ -665,6 +676,12 @@ export const SmartToolsPage = () => {
           </div>
         </div>
       </Modal>
+
+      {/* UPGRADE PLAN MODAL FOR FREE LOGGED-IN USERS */}
+      <UpgradePlanModal
+        isOpen={upgradeModalOpen}
+        onClose={() => setUpgradeModalOpen(false)}
+      />
     </div>
   );
 };
