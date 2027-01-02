@@ -4,6 +4,7 @@ import {
   register,
   login,
   guestLogin,
+  cleanupGuestSession,
   getMe,
   updatePreferences,
   updateProfile,
@@ -20,6 +21,8 @@ router.post('/register/send-otp', sendRegisterOtp);
 router.post('/register', register);
 router.post('/login', login);
 router.post('/guest', guestLogin);
+router.post('/guest/cleanup', cleanupGuestSession);
+router.delete('/guest', cleanupGuestSession);
 router.post('/forgot-password/send-otp', sendForgotPasswordOtp);
 router.post('/forgot-password/verify-otp', verifyForgotPasswordOtp);
 router.post('/forgot-password', forgotPassword);

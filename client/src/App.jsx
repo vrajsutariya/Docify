@@ -5,6 +5,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ClickRippleOverlay } from './components/common/ClickRippleOverlay';
+import { CookieConsentBanner } from './components/common/CookieConsentBanner';
 import { AppRoutes } from './routes';
 import { wakeServer } from './services/serverWakeup';
 
@@ -22,6 +23,7 @@ export function App() {
             <ClickRippleOverlay />
             <BrowserRouter>
               <AppRoutes />
+              <CookieConsentBanner />
             </BrowserRouter>
           </NotificationProvider>
         </AuthProvider>

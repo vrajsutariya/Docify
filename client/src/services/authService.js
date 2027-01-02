@@ -26,11 +26,14 @@ export const authService = {
   },
 
   /**
-   * Initialize guest session without credentials
+   * Initialize guest session without credentials.
+   * Passes previousGuestToken if replacing an existing guest account so the server deletes it.
    */
-  async guestLogin() {
+  async guestLogin(previousGuestToken = null) {
     try {
-      const response = await api.post('/auth/guest');
+      const response = await api.post('/auth/guest', {
+        ...(previousGuestToken ? { previousGuestToken } : {}),
+      });
       return response;
     } catch (err) {
       console.warn('[authService] Guest API endpoint unavailable, using offline guest session', err);
@@ -41,6 +44,7 @@ export const authService = {
             _id: 'guest_demo_user',
             name: 'Guest Explorer',
             email: 'guest@docify.demo',
+            isGuest: true,
             role: 'user',
             preferredLanguage: 'en',
             theme: 'dark',
@@ -49,6 +53,26 @@ export const authService = {
         },
       };
     }
+  },
+
+  /**
+   * Permanently remove a guest account & its uploaded files/records on the server.
+   * Uses fetch keepalive so it completes reliably even during navigation/logout.
+   */
+  cleanupGuest(guestToken) {
+    if (!guestToken || guestToken.startsWith('guest_demo_token')) return;
+    const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+    try {
+      fetch(`${baseUrl}/auth/guest/cleanup`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${guestToken}`,
+        },
+        body: JSON.stringify({ token: guestToken }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch (_) {}
   },
 
   /**

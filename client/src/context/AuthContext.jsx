@@ -140,11 +140,23 @@ export const AuthProvider = ({ children }) => {
   const guestLogin = useCallback(async () => {
     setIsLoading(true);
     try {
-      const res = await authService.guestLogin();
+      // If a previous guest session exists in storage, ask the server to clean it up before creating a new one
+      const existingToken = localStorage.getItem('docify_token');
+      let existingUser = null;
+      try {
+        existingUser = JSON.parse(localStorage.getItem('docify_user') || 'null');
+      } catch {}
+      const isExistingGuest =
+        existingToken &&
+        !existingToken.startsWith('guest_demo_token') &&
+        (existingUser?.isGuest === true || existingUser?.email?.endsWith('@docify.demo'));
+
+      const res = await authService.guestLogin(isExistingGuest ? existingToken : null);
       const userData = res.data?.user || {
         _id: 'guest_demo_user',
         name: 'Guest Explorer',
         email: 'guest@docify.demo',
+        isGuest: true,
         role: 'user',
         preferredLanguage: 'en',
         theme: 'dark',
@@ -162,6 +174,7 @@ export const AuthProvider = ({ children }) => {
         _id: 'guest_demo_user',
         name: 'Guest Explorer',
         email: 'guest@docify.demo',
+        isGuest: true,
         role: 'user',
         preferredLanguage: 'en',
         theme: 'dark',
@@ -178,6 +191,27 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = useCallback(() => {
+    const savedToken = localStorage.getItem('docify_token');
+    let savedUser = null;
+    try {
+      savedUser = JSON.parse(localStorage.getItem('docify_user') || 'null');
+    } catch {}
+
+    const wasGuest =
+      savedUser?.isGuest === true ||
+      savedUser?.email?.endsWith('@docify.demo') ||
+      savedUser?._id === 'guest_demo_user';
+
+    if (wasGuest && savedToken && !savedToken.startsWith('guest_demo_token')) {
+      authService.cleanupGuest(savedToken);
+    }
+    if (wasGuest && savedUser?._id) {
+      try {
+        localStorage.removeItem(`docify_plan_${savedUser._id}`);
+        localStorage.removeItem(`docify_billing_${savedUser._id}`);
+      } catch {}
+    }
+
     authService.logout();
     setUser(null);
     setToken(null);
@@ -206,6 +240,7 @@ export const AuthProvider = ({ children }) => {
     !!user &&
     (user.isGuest === true ||
       user.email === 'guest@docify.demo' ||
+      (typeof user.email === 'string' && user.email.endsWith('@docify.demo')) ||
       user._id === 'guest_demo_user' ||
       (typeof token === 'string' && token.startsWith('guest_demo_token')));
 

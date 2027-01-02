@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { ensureUploadsDir } from '../utils/paths.js';
+import { cleanupStaleGuestAccounts } from '../utils/guestCleanup.js';
 
 /**
  * Cleanup files older than maxAgeMs in the server/uploads directory
@@ -34,13 +35,15 @@ export const cleanupUploads = async (maxAgeMs = 24 * 60 * 60 * 1000) => {
 };
 
 /**
- * Initializes periodic cleanup interval
+ * Initializes periodic cleanup interval for stale uploads & expired guest accounts
  */
 export const initCleanupScheduler = (intervalMs = 60 * 60 * 1000) => {
   // Run once on startup
   cleanupUploads().catch(() => {});
+  cleanupStaleGuestAccounts().catch(() => {});
   // Schedule recurring interval
   return setInterval(() => {
     cleanupUploads().catch(() => {});
+    cleanupStaleGuestAccounts().catch(() => {});
   }, intervalMs);
 };

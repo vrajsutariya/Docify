@@ -10,6 +10,7 @@ import { successResponse, errorResponse } from '../utils/responseWrapper.js';
 import { logActivity } from '../services/loggerService.js';
 import { sendRegistrationEmail, sendRegistrationOtpEmail, sendPasswordResetOtpEmail } from '../services/mailService.js';
 import { getJwtSecret } from '../utils/jwt.js';
+import { deleteGuestAccountAndData, isGuestEmail } from '../utils/guestCleanup.js';
 
 const hashOtp = (otp) => crypto.createHash('sha256').update(String(otp)).digest('hex');
 
@@ -229,6 +230,19 @@ export const login = async (req, res) => {
  */
 export const guestLogin = async (req, res) => {
   try {
+    // If client passes a previous guest token, clean up that old guest account & its data first
+    const previousGuestToken = req.body?.previousGuestToken;
+    if (previousGuestToken && typeof previousGuestToken === 'string' && !previousGuestToken.startsWith('guest_demo_token')) {
+      try {
+        const decoded = jwt.verify(previousGuestToken, getJwtSecret());
+        if (decoded?.id && isGuestEmail(decoded?.email)) {
+          await deleteGuestAccountAndData(decoded.id);
+        }
+      } catch (_) {
+        // Expired or invalid previous token — safe to ignore
+      }
+    }
+
     // Create an isolated guest account per session so concurrent guests do not wipe each other's data
     const guestId = crypto.randomUUID().slice(0, 12);
     const guestEmail = `guest_${guestId}@docify.demo`;
@@ -257,7 +271,7 @@ export const guestLogin = async (req, res) => {
     return successResponse(
       res,
       {
-        user: user.toJSON(),
+        user: { ...user.toJSON(), isGuest: true },
         token,
       },
       'Guest session established successfully'
@@ -265,6 +279,41 @@ export const guestLogin = async (req, res) => {
   } catch (error) {
     console.error('[Auth GuestLogin Error]:', error);
     return errorResponse(res, error.message || 'Guest session initialization failed', 500, error);
+  }
+};
+
+/**
+ * @route   POST /api/auth/guest/cleanup  (also DELETE /api/auth/guest)
+ * @desc    Permanently delete a guest account and all associated files/records on logout or session replacement
+ * @access  Protected (guest accounts only)
+ */
+export const cleanupGuestSession = async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const rawToken =
+      (authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null) ||
+      req.body?.token;
+
+    if (!rawToken || rawToken.startsWith('guest_demo_token')) {
+      return successResponse(res, { deleted: false }, 'No server guest session to clean up');
+    }
+
+    let decoded;
+    try {
+      decoded = jwt.verify(rawToken, getJwtSecret());
+    } catch (_) {
+      return successResponse(res, { deleted: false }, 'Guest token expired or invalid');
+    }
+
+    if (!decoded?.id || !isGuestEmail(decoded?.email)) {
+      return errorResponse(res, 'Only guest accounts can be cleaned up through this endpoint', 403);
+    }
+
+    const result = await deleteGuestAccountAndData(decoded.id);
+    return successResponse(res, result, 'Guest account and related data removed');
+  } catch (error) {
+    console.error('[Auth CleanupGuest Error]:', error);
+    return errorResponse(res, error.message || 'Guest cleanup failed', 500, error);
   }
 };
 
